@@ -40,11 +40,11 @@ The matching raw event is at `raw.logs` partition 0, offset 51 (event ID `86a0ab
 
 > **Screenshot 2 - Redpanda raw event:** The matching `raw.logs` record at offset 51 shows host `web-01`, source IP `185.220.101.5`, event type `suspicious_process`, 14 failed logins, 44,236,995 outbound bytes, 294 processes, and country code `KP`.
 >
-> ![Redpanda raw event for alert-0-51](screenshots/Screenshot_RawLog_alert-0-51.png)
+> ![Redpanda raw event for alert-0-51](Screenshots/Screenshot_RawLog_alert-0-51.png)
 
 > **Screenshot 3 - Human decision record:** The `human.decisions` topic shows the offset-0 record for `alert-0-51`, with decision `approve` and its correlation ID.
 >
-> ![Redpanda human decision record for alert-0-51](screenshots/HumanDecision.png)
+> ![Redpanda human decision record for alert-0-51](Screenshots/HumanDecision.png)
 
 ## Analysis and human decision
 
