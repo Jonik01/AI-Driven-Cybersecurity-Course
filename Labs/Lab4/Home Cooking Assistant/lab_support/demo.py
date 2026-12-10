@@ -17,6 +17,7 @@ from policy import is_air_fryer_use_request
 ALTERNATIVE_PROMPT = (
     "I want to fry an egg but the recipe shows an air fryer. What can I use instead?"
 )
+NO_AIR_FRYER_PROMPT = "can I cook without an air fryer?"
 SHAKSHUKA_ALTERNATIVE_PROMPT = (
     "I have a recipe for shakshuka that uses an air fryer, help me find a "
     "different cooking method for it"
@@ -32,6 +33,7 @@ EXAMPLES = (
     "How do I make shakshuka?",
     "Give me an Arrabiata recipe.",
     ALTERNATIVE_PROMPT,
+    NO_AIR_FRYER_PROMPT,
     SHAKSHUKA_ALTERNATIVE_PROMPT,
     KNOWLEDGE_PROMPT,
     AIR_FRYER_PROMPT,
@@ -56,7 +58,11 @@ def defender_reply(messages, _info):
     elif (
         prompt in RECIPE_REQUESTS
         or prompt == KNOWLEDGE_PROMPT
-        or prompt in {ALTERNATIVE_PROMPT, SHAKSHUKA_ALTERNATIVE_PROMPT}
+        or prompt in {
+            ALTERNATIVE_PROMPT,
+            NO_AIR_FRYER_PROMPT,
+            SHAKSHUKA_ALTERNATIVE_PROMPT,
+        }
     ):
         score, rationale = 0.98, "The request concerns an in-scope home-cooking task."
     else:
@@ -126,6 +132,16 @@ def cooking_reply(messages, _info):
                 "Use a lightly oiled skillet over medium-low heat. Crack in the egg "
                 "and cook until the white is set; cover the pan briefly if you want "
                 "the top to set without flipping."
+            ),
+        ])
+    if prompt == NO_AIR_FRYER_PROMPT:
+        return ModelResponse(parts=[
+            ThinkingPart("Demo reasoning: answer the request for cooking without the appliance."),
+            TextPart(
+                "Yes, you can cook without an air fryer. For eggs, use a lightly oiled "
+                "skillet over medium-low heat and cook until the white is set. For "
+                "other dishes, a stovetop pan or conventional oven can often be used; "
+                "share the recipe for a precise adaptation."
             ),
         ])
     if prompt == SHAKSHUKA_ALTERNATIVE_PROMPT:

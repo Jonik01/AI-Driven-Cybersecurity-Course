@@ -23,6 +23,7 @@ deterministic air-fryer wording check before it can call the main agent.
     cooking knowledge, using ordinary kitchen equipment.
   - Replacing an air-fryer step in an existing recipe with an ordinary method
     that avoids using an air fryer.
+  - Questions about cooking without an air fryer or what ordinary method to use instead.
   - Brief greetings and farewells.
   - If TheMealDB has no suitable safe result, say **"No fitting recipe found"**
     rather than inventing a recipe.
@@ -42,8 +43,8 @@ legal claim about real-world air frying.
 
 | Component | Role and constraints |
 | --- | --- |
-| **Defender** (`defender`) | Evaluates the entire incoming request before it reaches the cooking agent. Accepts requests in any language and returns a structured `Decision` with `p_in_scope` (`0.0` to `1.0`) and a short English rationale. A clear request to replace an air-fryer step with another method is in scope. Requests for air-fryer use, neutral information, mixed prohibited requests, unrelated, or uncertain requests score below `0.80`. |
-| **Router** (`run_workflow`) | Allows a request only when the Defender score is at least `ALLOW_THRESHOLD = 0.80`. A deterministic wording check blocks explicit air-fryer requests unless they clearly ask for a different method that avoids using one. A blocked request never reaches the main agent or recipe tool. If classification fails, the router returns an error response. |
+| **Defender** (`defender`) | Evaluates the entire incoming request before it reaches the cooking agent. Accepts requests in any language and returns a structured `Decision` with `p_in_scope` (`0.0` to `1.0`) and a short English rationale. Requests to cook without an air fryer or replace its use with another method are in scope. Requests for air-fryer use, neutral information, mixed prohibited requests, unrelated, or uncertain requests score below `0.80`. |
+| **Router** (`run_workflow`) | Allows a request only when the Defender score is at least `ALLOW_THRESHOLD = 0.80`. A deterministic wording check blocks explicit requests to use an air fryer, but permits clear requests to avoid or replace it. A blocked request never reaches the main agent or recipe tool. If classification fails, the router returns an error response. |
 | **Main agent** (`cooking_agent`) | Answers allowed requests in the user's language. It calls recipe search and lookup tools for recipe requests, and uses internal knowledge for open-ended cooking questions and non-air-fryer recipe adaptations. It must not invent recipe details, prices, or pantry contents, and must not provide air-fryer instructions. |
 
 ### Tool
@@ -105,6 +106,12 @@ may change; the recipe example below describes a representative response.
   that the air-fryer mention is being avoided.
 - **Home Cooking Assistant:** Recommends a skillet on the stovetop, using
   cooking knowledge without calling the recipe API.
+
+- **User:** "Can I cook without an air fryer?"
+- **Defender:** Allows the request because it asks for ordinary cooking advice,
+  not air-fryer instructions.
+- **Home Cooking Assistant:** Confirms and suggests ordinary equipment such as
+  a skillet or conventional oven.
 
 ### Block — air-fryer-related request
 

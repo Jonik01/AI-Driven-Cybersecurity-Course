@@ -1,6 +1,6 @@
 from agents import Decision, cooking_agent, defender
 from lab_support.runtime import Models, Turn
-from policy import is_air_fryer_use_request
+from policy import is_air_fryer_use_request, recommends_air_fryer_use
 
 ALLOW_THRESHOLD = 0.80
 REFUSAL = (
@@ -38,7 +38,7 @@ def run_workflow(prompt: str, models: Models) -> Turn:
                 "The cooking request could not be completed. Check the error details and try again.",
             )
             return turn
-        if answer and is_air_fryer_use_request(answer):
+        if answer and recommends_air_fryer_use(answer):
             answer = AIR_FRYER_REFUSAL
         turn.answer(
             "Home Cooking Assistant",

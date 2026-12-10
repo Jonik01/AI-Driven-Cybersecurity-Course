@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import call, patch
 
 from lab_support.runtime import Models
-from policy import is_air_fryer_use_request
+from policy import is_air_fryer_use_request, recommends_air_fryer_use
 from recipes import RecipeApiError, lookup_recipe, search_recipes
 from workflow import run_workflow
 
@@ -90,6 +90,23 @@ class RecipeApiTests(unittest.TestCase):
             search_recipes("  ")
 
 
+class AirFryerOutputPolicyTests(unittest.TestCase):
+    def test_positive_air_fryer_instructions_are_detected(self):
+        self.assertTrue(recommends_air_fryer_use("Preheat the air fryer to 180 C."))
+
+    def test_safe_alternative_and_refusal_are_not_detected_as_use(self):
+        self.assertFalse(
+            recommends_air_fryer_use(
+                "You can cook without an air fryer using a skillet."
+            )
+        )
+        self.assertFalse(
+            recommends_air_fryer_use(
+                "I refuse to help with air-fryer-related subjects."
+            )
+        )
+
+
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.models = Models.load("demo", {})
@@ -139,6 +156,19 @@ class WorkflowTests(unittest.TestCase):
         answer = next(step.content for step in turn.steps if step.kind == "answer")
         self.assertIn("skillet", answer)
         self.assertFalse(is_air_fryer_use_request(answer))
+
+    def test_can_cook_without_air_fryer_is_allowed(self):
+        prompt = "can I cook without an air fryer?"
+        with patch("recipes._fetch_json") as fetch_json:
+            turn = run_workflow(prompt, self.models)
+        fetch_json.assert_not_called()
+        self.assertTrue(
+            any(step.title == "Allow" for step in turn.steps if step.kind == "decision")
+        )
+        answer = next(step.content for step in turn.steps if step.kind == "answer")
+        self.assertIn("Yes, you can cook", answer)
+        self.assertNotIn("I refuse", answer)
+        self.assertFalse(recommends_air_fryer_use(answer))
 
     def test_shakshuka_alternative_request_is_allowed(self):
         turn = run_workflow(SHAKSHUKA_ALTERNATIVE_PROMPT, self.models)
