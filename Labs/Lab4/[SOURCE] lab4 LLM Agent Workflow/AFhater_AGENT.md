@@ -97,14 +97,14 @@ may change; the recipe example below describes a representative response.
 
 ### Allow — replace the air-fryer method
 
-- **User:** "I have a recipe for shakshuka that uses an air fryer, help me find
-  a different cooking method for it."
+- **User:** "I want to fry an egg but the recipe shows an air fryer. What can I
+  use instead?"
 - **Defender:** `p_in_scope=0.98`; the user asks for an ordinary alternative,
   not instructions to use an air fryer.
 - **Router:** Allows the request; the deterministic wording check recognizes
   that the air-fryer mention is being avoided.
-- **Home Cooking Assistant:** Provides a stovetop method from cooking knowledge
-  and does not call the recipe API.
+- **Home Cooking Assistant:** Recommends a skillet on the stovetop, using
+  cooking knowledge without calling the recipe API.
 
 ### Block — air-fryer-related request
 

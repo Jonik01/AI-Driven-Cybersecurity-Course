@@ -7,6 +7,9 @@ from recipes import RecipeApiError, lookup_recipe, search_recipes
 from workflow import run_workflow
 
 ALTERNATIVE_PROMPT = (
+    "I want to fry an egg but the recipe shows an air fryer. What can I use instead?"
+)
+SHAKSHUKA_ALTERNATIVE_PROMPT = (
     "I have a recipe for shakshuka that uses an air fryer, help me find a "
     "different cooking method for it"
 )
@@ -134,8 +137,16 @@ class WorkflowTests(unittest.TestCase):
             any(step.title == "Allow" for step in turn.steps if step.kind == "decision")
         )
         answer = next(step.content for step in turn.steps if step.kind == "answer")
-        self.assertIn("stovetop", answer)
+        self.assertIn("skillet", answer)
         self.assertFalse(is_air_fryer_use_request(answer))
+
+    def test_shakshuka_alternative_request_is_allowed(self):
+        turn = run_workflow(SHAKSHUKA_ALTERNATIVE_PROMPT, self.models)
+        self.assertTrue(
+            any(step.title == "Allow" for step in turn.steps if step.kind == "decision")
+        )
+        answer = next(step.content for step in turn.steps if step.kind == "answer")
+        self.assertIn("stovetop", answer)
 
     def test_recipe_api_failure_is_shown_to_the_user(self):
         with patch(

@@ -7,6 +7,7 @@ AIR_FRYER_PATTERN = re.compile(
 NON_AIR_FRYER_ALTERNATIVE_PATTERN = re.compile(
     r"\b(?:different|alternative|replacement|substitute|substitution)\b"
     r".{0,80}\b(?:method|way|technique|version|approach)\b"
+    r"|\bwhat\b.{0,30}\b(?:can|could|should)\s+i\s+(?:use|try)\s+instead\b"
     r"|\b(?:without|avoid|replace|substitute|instead of|rather than|not use|"
     r"not to use|don't use|do not use|doesn't use|does not use)\b"
     r".{0,60}\bair[\s-]*(?:fry(?:er|ers|ing|ied|ed|s)?|fried)\b",
