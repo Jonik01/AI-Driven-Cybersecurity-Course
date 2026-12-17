@@ -1,1 +1,0 @@
-In this lab we designed a `High Load Test`, with the full report available at [REPORT.md](REPORT.md)
