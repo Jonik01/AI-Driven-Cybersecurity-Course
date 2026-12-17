@@ -1,1 +1,1 @@
-In this lab we designed a `High Load Test`, with the full report available at `Experiment_Report_1`
+In this lab we designed a `High Load Test`, with the full report available at [REPORT.md](REPORT.md)
