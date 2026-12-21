@@ -1,0 +1,38 @@
+.env
+.env.*
+!.env.example
+config.yaml
+*.pem
+*.key
+
+# --- Python Virtual Environments & Bytecode ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# --- Jupyter Notebook Checkpoints ---
+.ipynb_checkpoints/
+
+# --- Local Model Weights / Caches (if ever stored inside the repo) ---
+*.gguf
+*.safetensors
+*.bin
+models/
+.ollama/
+
+# --- Temporary Logs ---
+*.log
+runs/tmp_*
+runs/debug_*
+
+# --- OS & Editor Clutter ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
