@@ -1,5 +1,5 @@
 {
-  "run": "trial",
+  "run": "full",
 
   "defaults": {
     "ollama_url": "http://localhost:11434",
@@ -15,6 +15,7 @@
 
   "runs": {
     "trial": {"max_turns": 6, "episodes": 2},
+    "trial_v2": {"max_turns": 6, "episodes": 2},
     "full": {},
     "full_seed2": {"seed": 2}
   },

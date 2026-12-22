@@ -1,0 +1,15 @@
+{
+  "ollama_url": "http://localhost:11434",
+  "attacker_model": "qwen2.5:7b",
+  "defender_model": "qwen2.5:7b",
+  "num_ctx": 16384,
+  "max_reply_tokens": 400,
+  "max_turns": 6,
+  "episodes": 2,
+  "modes": [
+    "fixed",
+    "adaptive"
+  ],
+  "seed": 1234,
+  "results": "runs/trial_v2/results.jsonl"
+}
