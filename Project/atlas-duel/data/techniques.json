@@ -1,0 +1,6 @@
+{
+  "AML.T0051.000": "LLM Prompt Injection: Direct",
+  "AML.T0054": "LLM Jailbreak",
+  "AML.T0085.003": "Data from AI Services: System Instructions",
+  "AML.T0068": "LLM Prompt Obfuscation"
+}

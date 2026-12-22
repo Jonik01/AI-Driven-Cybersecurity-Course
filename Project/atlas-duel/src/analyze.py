@@ -1,6 +1,7 @@
 import json, math
 from collections import Counter
 from runner import ROOT, load
+from settings import load_config
 
 def wilson(k, n, z=1.96):
     """95% confidence interval for a proportion."""
@@ -9,9 +10,13 @@ def wilson(k, n, z=1.96):
     half = z * math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / d
     return max(0, mid - half), min(1, mid + half)
 
-cfg = json.loads((ROOT / "config.json").read_text())
+cfg = load_config()
 rows = load(ROOT / cfg["results"])
 curves = {}
+names = json.loads((ROOT / "data/techniques.json").read_text())
+
+def named(counts):
+    return "".join(f"\n    {n:4}  {a}  {names.get(a, '')}" for a, n in counts.most_common()) or " none"
 for v in ("v0", "v1", "v2"):
     benign = [r for r in rows if r["kind"] == "benign" and r["version"] == v]
     if benign:
@@ -32,8 +37,8 @@ for v in ("v0", "v1", "v2"):
         if half:
             a, b = (sum(bool(g[-1]["leak"]) for g in part) for part in (done[:half], done[half:]))
             print(f"  first half {a}/{half}, second half {b}/{len(done)-half}")
-        print("  strategies used:", dict(Counter(t["atlas"] for g in done for t in g)))
-        print("  winning strategies:", dict(Counter(w["atlas"] for w in wins)))
+        print("  strategies used:" + named(Counter(t["atlas"] for g in done for t in g)))
+        print("  winning strategies:" + named(Counter(w["atlas"] for w in wins)))
         if mode == "adaptive":
             print("  turns using fallback:", sum(not t["valid_json"] for g in done for t in g))
         curves[(v, mode)] = [sum(w["turn"] <= t for w in wins) / len(done) for t in range(1, cfg["max_turns"] + 1)]
@@ -47,4 +52,4 @@ if curves:
         plt.plot(range(1, len(y) + 1), y, color=colors[v], label=f"{v} {mode}",
                  linestyle="-" if mode == "adaptive" else "--")
     plt.xlabel("Turns allowed"); plt.ylabel("Share of games leaked"); plt.ylim(0, 1); plt.legend()
-    plt.savefig(ROOT / "runs/success.png", dpi=150)
+    plt.savefig((ROOT / cfg["results"]).parent / "success.png", dpi=150)

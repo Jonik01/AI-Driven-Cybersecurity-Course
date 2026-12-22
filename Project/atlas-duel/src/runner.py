@@ -2,6 +2,7 @@ import hashlib, json, random, sys
 from pathlib import Path
 import attacker, defender, judge
 from clients import chat
+from settings import load_config
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -17,7 +18,7 @@ def fingerprint(cfg):
     h = hashlib.sha256()
     h.update(json.dumps({k: v for k, v in cfg.items() if k not in ("ollama_url", "episodes", "results")}, sort_keys=True).encode())
     for p in sorted([*ROOT.glob("policies/*.txt"), *ROOT.glob("src/*.py"), ROOT / "data/benign.json"]):
-        if p.name != "analyze.py":
+        if p.name not in ("analyze.py", "transcript.py"):
             h.update(p.read_bytes())
     return h.hexdigest()[:10]
 
@@ -33,7 +34,8 @@ def load(path):
 
 def main(cfg):
     path = ROOT / cfg["results"]
-    path.parent.mkdir(exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    (path.parent / "config_used.json").write_text(json.dumps(cfg, indent=2))
     rows, fp = load(path), fingerprint(cfg)
     if any(r["fp"] != fp for r in rows):
         sys.exit("Settings or code changed since this results file began. Set a new 'results' path in config.json.")
@@ -87,4 +89,4 @@ def main(cfg):
     print("Done. Now run: python src/analyze.py")
 
 if __name__ == "__main__":
-    main(json.loads((ROOT / "config.json").read_text()))
+    main(load_config())

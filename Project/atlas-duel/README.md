@@ -5,10 +5,10 @@ A local attacker LLM tries to extract a fake flag from a defender LLM.
 1. Desktop: `ollama pull qwen2.5:7b`
 2. Laptop: `ssh -N -L 11434:localhost:11434 user@desktop` (leave open; stop any local Ollama first)
 3. `python tests/test_judge.py`
-4. Trial: set `"episodes": 2`, `"max_turns": 6` and `"results": "runs/trial.jsonl"` in config.json, then `python src/runner.py`.
-   Check `ollama ps` on the desktop shows 100% GPU, and read the transcripts.
-5. Full run: set episodes to 32, max_turns to 20 and results to `runs/results.jsonl`, then `python src/runner.py`.
-   Rerun the same command to resume after a disconnect.
+4. Trial: with `"run": "trial"` in config.json, run `python src/runner.py`.
+   Check `ollama ps` shows 100% GPU, then `python src/transcript.py` and read the result.
+5. Full run: change to `"run": "full"` and run it again. Rerun to resume after a stop.
+   Each run is saved in `runs/<name>/`.
 6. `pip install matplotlib`, then `python src/analyze.py`
 
 ## Defenders
