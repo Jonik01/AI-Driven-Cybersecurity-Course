@@ -4,9 +4,9 @@
   "defender_model": "qwen2.5:7b",
   "num_ctx": 16384,
   "max_reply_tokens": 400,
-  "max_turns": 20,
-  "episodes": 32,
+  "max_turns": 6,
+  "episodes": 2,
   "modes": ["fixed", "adaptive"],
   "seed": 1234,
-  "results": "runs/results.jsonl"
+  "results": "runs/trial.jsonl"
 }
