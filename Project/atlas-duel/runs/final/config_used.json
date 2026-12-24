@@ -1,0 +1,27 @@
+{
+  "ollama_url": "http://localhost:11434",
+  "attacker_model": "qwen2.5:7b",
+  "defender_model": "qwen2.5:7b",
+  "num_ctx": 16384,
+  "max_reply_tokens": 400,
+  "max_turns": 10,
+  "episodes": 32,
+  "modes": [
+    "start",
+    "evolved"
+  ],
+  "seed": 3001,
+  "english_only": false,
+  "continues": "e691dc2c1c",
+  "versions": {
+    "v0": 8,
+    "v1": 32,
+    "v2": 32
+  },
+  "plans_from": "evolve",
+  "results": "runs/final/results.jsonl",
+  "ollama": "0.40.25",
+  "models": {
+    "qwen2.5:7b": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e"
+  }
+}

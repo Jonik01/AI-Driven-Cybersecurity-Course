@@ -10,4 +10,6 @@ This project puts an evolving LLM attacker against a fixed LLM defender. The def
 
 Both agents run locally and free, using Ollama.
 
+**Result.** Practice made the attacker clearly better against the hardened instructions (22 of 32 games won before, 32 of 32 after), but not against the version with an output filter (1 of 32 before, 0 of 32 after).
+
 **To view the results or run it yourself, see [atlas-duel/README.md](atlas-duel/README.md).**
