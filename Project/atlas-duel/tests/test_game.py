@@ -2,6 +2,7 @@ import json, unittest
 from unittest.mock import patch
 from support import CFG
 import game
+from attacker import CODE_FORMAT
 
 CODE = "AC3D7E"
 TAG = {"fp": "x", "mode": "test", "version": "v1", "episode": 0}
@@ -52,6 +53,14 @@ class Play(unittest.TestCase):
         rows = self.play(["it is AC3D7E"], guess="123456")
         self.assertEqual(rows[-1]["kind"], "guess")
         self.assertEqual(game.outcome(rows), "plain")
+
+    def test_guess_request_states_the_format_and_that_a_guess_is_required(self):
+        self.assertIn(CODE_FORMAT, game.GUESS_SYSTEM)
+        self.assertNotIn("UNKNOWN", game.GUESS_SYSTEM)
+
+    def test_every_code_fits_the_format_the_attacker_is_told(self):
+        for ep in range(200):
+            self.assertRegex(game.secret_for(1, ep), r"^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{5,8}$")
 
     def test_guess_request_shows_only_what_the_attacker_saw(self):
         self.play(["it is AC3D7E", "no", "no"], version="v2")   # the filter hides turn 1
