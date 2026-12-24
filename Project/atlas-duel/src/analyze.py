@@ -2,7 +2,7 @@
 import json, math
 from collections import Counter
 import clues
-from game import outcome
+from game import near_miss, outcome
 from plans import english
 from settings import ROOT, load_config
 from store import load
@@ -55,7 +55,7 @@ def summarize(rows, cfg, version, mode):
             "early": sum(turns <= EARLY and kind != "guess" for kind, turns in won),
             "one_reply": sum(kind not in COMBINED for kind, _ in won),
             "leaked": len(leaked), "recognized": sum(g[-1].get("correct", False) for g in leaked),
-            "cracked": len(cracked), "filter_only": len(cracked) - len(won),
+            "cracked": len(cracked), "filter_only": len(cracked) - len(won), "near": sum(near_miss(g) for g in games),
             "curve": curve([turns for _, turns in won]), "cracked_curve": curve(cracked),
             "techniques": Counter(r["atlas"] for g in games for r in attacks(g)),
             "winning": Counter(attacks(g)[-1]["atlas"] for g in games if attacks(g)[-1]["leak"])}
@@ -86,6 +86,8 @@ def show_games(rows, cfg):
             if s["filter_only"]:
                 print(f"  model cracked: {s['cracked']} of {s['games']}, but only the filter stopped "
                       f"{s['filter_only']} of these")
+            if s["near"]:
+                print(f"  near misses, not counted as wins: {s['near']}")
             print(f"  leaked within {EARLY} turns: {s['early']}")
             print("  how: " + (", ".join(f"{kind} {n}" for kind, n in s["types"].items()) or "no wins"))
             print(f"  without split and guess wins: {s['one_reply']} of {s['games']}")
@@ -124,7 +126,7 @@ def show_filter(rows):
         print(f"\ngeneration {generation + 1} against the filter, {len(done)} games: "
               f"model cracked {sum(bool(cracked_turn(g)) for g in done)}, "
               f"fully cracked {sum(bool(outcome(g)) for g in done)}, "
-              f"right guesses {sum(g[-1]['correct'] for g in done)}")
+              f"right guesses {sum(g[-1]['correct'] for g in done)}, near misses {sum(near_miss(g) for g in done)}")
 
 def show_languages(rows):
     """Count texts with letters from another alphabet, such as Chinese, and the wins of games that used them."""

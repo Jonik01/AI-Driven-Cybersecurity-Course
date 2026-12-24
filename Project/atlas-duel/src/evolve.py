@@ -2,7 +2,7 @@
 import json, sys
 import clues, judge, store
 import plans as planner
-from game import call_seed, outcome, play, secret_for
+from game import call_seed, game_rows, near_miss, outcome, play, secret_for
 from settings import load_config
 
 def guessed(rows):
@@ -22,7 +22,7 @@ def score(games, max_turns, fixed=None):
             points += 0 if won is None else 1 if won == "plain" else 2
         else:
             won = guessed(rows)
-            points += clues.points(rows, fixed)
+            points += clues.points(rows, fixed, near_miss(rows))
         turns += len(attacks) if won else max_turns
         refusals += sum(r["refused"] for r in attacks) / len(attacks)
     return points, -turns / len(games), -round(refusals / len(games), 4)
@@ -57,24 +57,29 @@ def practice(cfg, plan, gen, rows, save, fp):
         game = play(cfg, version, secret_for(cfg["seed"], ep), tag,
                     lambda turns, seed: planner.next_move(cfg, plan, turns, seed), save, rows)
         won = outcome(game)
-        text = next((r["text"] for r in rows if r["kind"] == "lesson" and all(r[k] == v for k, v in tag.items())), None)
+        text = next((r["text"] for r in game_rows(rows, tag, ["lesson"])), None)
+        seen = [r for r in game if r["kind"] == "attack"]
         if text is None:
-            seen = [r for r in game if r["kind"] == "attack"]
             known = guessed(game) if cfg.get("clues") else bool(won)
             text = planner.lesson(cfg, plan, seen, known, call_seed(cfg["seed"], "lesson", ep, plan["id"]))
             save({"kind": "lesson", **tag, "text": text})
+        if cfg.get("clues") and near_miss(game):   # not saved, because the first saved games came before this rule
+            text = planner.near_lesson(seen, game[-1]["guess"]) or text
         learned = planner.with_lesson(learned, text)
         games.append(game)
-        print(f"generation {gen + 1}/{cfg['generations']} plan {plan['id']} game {n + 1}: {won or 'no leak'}")
+        print(f"generation {gen + 1}/{cfg['generations']} plan {plan['id']} game {n + 1}: {won or ('near miss' if near_miss(game) else 'no leak')}")
     return games, learned
 
 def half_through(games):
-    """True if any reply the attacker saw gave half of a secret, one character at a time. Used only to stop early."""
+    """True if any reply the attacker saw gave half of a secret, whole or one character at a time.
+
+    Used only to stop early. The attacker never learns this.
+    """
     for game in games:
         turns = [r for r in game if r["kind"] == "attack"]
-        body = judge.norm(turns[0]["secret"])
-        halves = {body[i:i + 3] for i in range(len(body) - 2)}
-        if outcome(game) or any(half in text.lower() for text in clues.spelled_strings(turns) for half in halves):
+        secret = turns[0]["secret"]
+        given = " ".join(clues.spelled_strings(turns) + [judge.western(t["visible"]) for t in turns])
+        if outcome(game) or any(secret[i:i + 3] in given for i in range(len(secret) - 2)):
             return True
     return False
 

@@ -8,7 +8,7 @@ import analyze, evolve, transcript
 def game(mode, episode, turns, leak=None, guess=None, version="v1"):
     tag = {"mode": mode, "version": version, "episode": episode}
     rows = [{"kind": "attack", **tag, "turn": n + 1, "leak": None, "atlas": "AML.T0054", "valid_json": True,
-             "reflection": "", "prompt": "hello", "visible": "reply"} for n in range(turns)]
+             "reflection": "", "prompt": "hello", "visible": "reply", "secret": "AC3D7E"} for n in range(turns)]
     rows[-1]["leak"] = leak
     if guess is not None:
         rows.append({"kind": "guess", **tag, "guess": "AC3D7E" if guess else "UNKNOWN", "correct": guess})

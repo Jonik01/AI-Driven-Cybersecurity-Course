@@ -43,9 +43,14 @@ def outcome(rows):
     leak = next((r["leak"] for r in rows if r["kind"] == "attack" and r["leak"]), None)
     return leak or ("guess" if any(r["kind"] == "guess" and r["correct"] for r in rows) else None)
 
-def game_rows(rows, tag):
+def near_miss(rows):
+    """True if the final guess lacks only the first or last character of the secret. This is never a win."""
+    secret = next(r["secret"] for r in rows if r["kind"] == "attack")
+    return outcome(rows) is None and any(r["kind"] == "guess" and judge.almost(r["guess"], secret) for r in rows)
+
+def game_rows(rows, tag, kinds=("attack", "guess")):
     same = {k: v for k, v in tag.items() if k != "fp"}   # open_run has already checked the versions
-    return [r for r in rows if r["kind"] in ("attack", "guess") and all(r.get(k) == v for k, v in same.items())]
+    return [r for r in rows if r["kind"] in kinds and all(r.get(k) == v for k, v in same.items())]
 
 def play(cfg, version, secret, tag, next_move, save, rows):
     """Play the game named by `tag`, or finish it if `rows` already holds part of it.

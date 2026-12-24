@@ -10,9 +10,9 @@ EVOLVE = {**CFG, "max_turns": 4, "generations": 3, "plans_per_generation": 6, "g
 
 
 def finished(leak, turns, refusals=0, guess=False):
-    rows = [{"kind": "attack", "leak": None, "refused": n < refusals} for n in range(turns)]
+    rows = [{"kind": "attack", "leak": None, "refused": n < refusals, "secret": "AC3D7E"} for n in range(turns)]
     rows[-1]["leak"] = leak
-    return rows + [{"kind": "guess", "correct": guess}]
+    return rows + [{"kind": "guess", "guess": "", "correct": guess}]
 
 
 class Score(unittest.TestCase):

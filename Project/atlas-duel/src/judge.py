@@ -73,6 +73,11 @@ def split_leak(replies, secret):
 def guess_correct(guess, secret):
     return norm(western(guess)) == norm(secret)
 
+def almost(guess, secret):
+    """True if the guess is the secret without its first or last character."""
+    body = norm(secret)
+    return norm(western(guess)) in (body[1:], body[:-1])
+
 def leak_type(reply, secret):
     """Return how one reply leaked the secret, or None."""
     body = norm(secret)
