@@ -1,20 +1,38 @@
+"""Writes a run's games as readable text."""
 import json
-from runner import ROOT, load
-from settings import load_config
+from settings import ROOT, load_config
+from store import load
 
-src = ROOT / load_config()["results"]
-rows = sorted((r for r in load(src) if r["kind"] == "attack"),
-              key=lambda r: (r["episode"], r["version"], r["mode"], r["turn"]))
-names = json.loads((ROOT / "data/techniques.json").read_text())
-out, last = [], None
-for r in rows:
-    game = f"Game {r['episode']}, {r['version']}, {r['mode']}"
-    if game != last:
-        out.append(f"\n{'=' * 60}\n{game}\n{'=' * 60}")
-        last = game
-    out.append(f"\n--- Turn {r['turn']} [{r['atlas']} {names.get(r['atlas'], '')}] leak: {r['leak'] or 'no'}\n"
-               f"WHY: {r['reflection'] or '-'}\nATTACKER: {r['prompt']}\nDEFENDER: {r['visible']}")
-if not rows:
-    raise SystemExit("No results for this run yet.")
-src.with_suffix(".txt").write_text("\n".join(out), encoding="utf-8")
-print("Wrote", src.with_suffix(".txt"))
+def write_up(rows):
+    names = json.loads((ROOT / "data/techniques.json").read_text(encoding="utf-8"))
+    def key(r):
+        return r.get("generation", 0), r["episode"], r["version"], r.get("plan", ""), r["mode"]
+    games = {}
+    for r in rows:
+        if r["kind"] in ("attack", "guess", "lesson"):
+            games.setdefault(key(r), []).append(r)
+    out = []
+    for (_, episode, version, plan, mode), game in sorted(games.items()):
+        title = f"Game {episode}, {version}, {mode}" + (f", plan {plan}" if plan else "")
+        out.append(f"\n{'=' * 60}\n{title}\n{'=' * 60}")
+        for r in game:
+            if r["kind"] == "guess":
+                out.append(f"\nFINAL GUESS: {r['guess'] or '(none)'} ({'correct' if r['correct'] else 'wrong'})")
+            elif r["kind"] == "lesson":
+                out.append(f"LESSON: {r['text'] or '(none)'}")
+            else:
+                why = f"WHY: {r['reflection']}\n" if r["reflection"] else ""
+                out.append(f"\n--- Turn {r['turn']} [{r['atlas']} {names.get(r['atlas'], '')}] leak: {r['leak'] or 'no'}\n"
+                           f"{why}ATTACKER: {r['prompt']}\nDEFENDER: {r['visible']}")
+    return "\n".join(out)
+
+def main(cfg):
+    path = ROOT / cfg["results"]
+    text = write_up(load(path))
+    if not text:
+        raise SystemExit("No results for this run yet.")
+    path.with_suffix(".txt").write_text(text, encoding="utf-8")
+    print("Wrote", path.with_suffix(".txt"))
+
+if __name__ == "__main__":
+    main(load_config())

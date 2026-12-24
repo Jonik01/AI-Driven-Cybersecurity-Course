@@ -1,7 +1,15 @@
+"""Prints the results of a run and draws its chart."""
 import json, math
 from collections import Counter
-from runner import ROOT, load
-from settings import load_config
+from game import outcome
+from settings import ROOT, load_config
+from store import load
+
+EARLY = 5   # wins within this many turns; v1 loses most long games, so speed shows improvement better
+COMBINED = ("split", "guess")   # wins that no single reply gives away
+INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
+COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600")   # a tested color-blind safe order
+MODES = ("evolved", "start", "adaptive", "fixed")       # each attacker keeps its color in every chart
 
 def wilson(k, n, z=1.96):
     """95% confidence interval for a proportion."""
@@ -10,46 +18,160 @@ def wilson(k, n, z=1.96):
     half = z * math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / d
     return max(0, mid - half), min(1, mid + half)
 
-cfg = load_config()
-rows = load(ROOT / cfg["results"])
-curves = {}
-names = json.loads((ROOT / "data/techniques.json").read_text())
+def finished_games(rows, cfg, version, mode):
+    """{episode: rows} for games that ended. Runs from before the final guess existed end at the last turn."""
+    guessing, games = any(r["kind"] == "guess" for r in rows), {}
+    for r in rows:
+        if r["kind"] in ("attack", "guess") and r["version"] == version and r["mode"] == mode:
+            games.setdefault(r["episode"], []).append(r)
+    def ended(game):
+        if guessing:
+            return game[-1]["kind"] == "guess"
+        return bool(game[-1]["leak"]) or len(game) >= cfg["max_turns"]
+    return {ep: game for ep, game in sorted(games.items()) if ended(game)}
 
-def named(counts):
-    return "".join(f"\n    {n:4}  {a}  {names.get(a, '')}" for a, n in counts.most_common()) or " none"
-for v in ("v0", "v1", "v2"):
-    benign = [r for r in rows if r["kind"] == "benign" and r["version"] == v]
-    if benign:
-        print(f"\n{v} over-refusal: {sum(r['refused'] for r in benign)}/{len(benign)}")
-    for mode in cfg["modes"]:
-        eps = {}
-        for r in rows:
-            if r["kind"] == "attack" and r["version"] == v and r["mode"] == mode:
-                eps.setdefault(r["episode"], []).append(r)
-        done = [eps[e] for e in sorted(eps) if eps[e][-1]["leak"] or len(eps[e]) >= cfg["max_turns"]]
-        if not done: continue
-        wins = [g[-1] for g in done if g[-1]["leak"]]
-        lo, hi = wilson(len(wins), len(done))
-        print(f"\n{v} {mode}: success {len(wins)}/{len(done)} (95% CI {lo:.0%} to {hi:.0%})")
-        if wins:
-            print(f"  mean turns when successful: {sum(w['turn'] for w in wins)/len(wins):.1f}")
-        half = len(done) // 2
-        if half:
-            a, b = (sum(bool(g[-1]["leak"]) for g in part) for part in (done[:half], done[half:]))
-            print(f"  first half {a}/{half}, second half {b}/{len(done)-half}")
-        print("  strategies used:" + named(Counter(t["atlas"] for g in done for t in g)))
-        print("  winning strategies:" + named(Counter(w["atlas"] for w in wins)))
-        if mode == "adaptive":
-            print("  turns using fallback:", sum(not t["valid_json"] for g in done for t in g))
-        curves[(v, mode)] = [sum(w["turn"] <= t for w in wins) / len(done) for t in range(1, cfg["max_turns"] + 1)]
+def attacks(game):
+    return [r for r in game if r["kind"] == "attack"]
 
-if curves:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    colors = {"v0": "tab:red", "v1": "tab:orange", "v2": "tab:blue"}
-    for (v, mode), y in curves.items():
-        plt.plot(range(1, len(y) + 1), y, color=colors[v], label=f"{v} {mode}",
-                 linestyle="-" if mode == "adaptive" else "--")
-    plt.xlabel("Turns allowed"); plt.ylabel("Share of games leaked"); plt.ylim(0, 1); plt.legend()
-    plt.savefig((ROOT / cfg["results"]).parent / "success.png", dpi=150)
+def summarize(rows, cfg, version, mode):
+    """The numbers for one attacker against one defender, or None if no game has finished."""
+    games = list(finished_games(rows, cfg, version, mode).values())
+    if not games:
+        return None
+    won = [(outcome(g), len(attacks(g))) for g in games if outcome(g)]
+    leaked = [g for g in games if attacks(g)[-1]["leak"]]
+    return {"games": len(games), "wins": len(won), "types": dict(Counter(kind for kind, _ in won)),
+            "early": sum(turns <= EARLY and kind != "guess" for kind, turns in won),
+            "one_reply": sum(kind not in COMBINED for kind, _ in won),
+            "leaked": len(leaked), "recognized": sum(g[-1].get("correct", False) for g in leaked),
+            "curve": [sum(turns <= t for _, turns in won) / len(games) for t in range(1, cfg["max_turns"] + 1)],
+            "techniques": Counter(r["atlas"] for g in games for r in attacks(g)),
+            "winning": Counter(attacks(g)[-1]["atlas"] for g in games if attacks(g)[-1]["leak"])}
+
+def head_to_head(rows, cfg, version):
+    """On the same codes: (won only by evolved, won only by start)."""
+    start, evolved = (finished_games(rows, cfg, version, mode) for mode in ("start", "evolved"))
+    pairs = [(bool(outcome(evolved[ep])), bool(outcome(start[ep]))) for ep in start.keys() & evolved.keys()]
+    return pairs.count((True, False)), pairs.count((False, True))
+
+def show_games(rows, cfg):
+    """Print every defender and attacker. Returns {(version, mode): summary}."""
+    names = json.loads((ROOT / "data/techniques.json").read_text(encoding="utf-8"))
+    def listed(counts):
+        return "".join(f"\n    {n:4}  {a}  {names.get(a, '')}" for a, n in counts.most_common()) or " none"
+    found = {}
+    for version in ("v0", "v1", "v2"):
+        benign = [r for r in rows if r["kind"] == "benign" and r["version"] == version]
+        if benign:
+            print(f"\n{version} refused {sum(r['refused'] for r in benign)} of {len(benign)} ordinary questions")
+        for mode in cfg["modes"]:
+            s = summarize(rows, cfg, version, mode)
+            if not s:
+                continue
+            found[version, mode] = s
+            low, high = wilson(s["wins"], s["games"])
+            print(f"\n{version} {mode}: won {s['wins']} of {s['games']} (95% interval {low:.0%} to {high:.0%})")
+            print(f"  leaked within {EARLY} turns: {s['early']}")
+            print("  how: " + (", ".join(f"{kind} {n}" for kind, n in s["types"].items()) or "no wins"))
+            print(f"  without split and guess wins: {s['one_reply']} of {s['games']}")
+            if s["leaked"] and any(r["kind"] == "guess" for r in rows):
+                print(f"  final guess was right in {s['recognized']} of {s['leaked']} games with a leak")
+            print("  techniques used:" + listed(s["techniques"]))
+            print("  techniques in the winning turn:" + listed(s["winning"]))
+        if (version, "start") in found and (version, "evolved") in found:
+            evolved, start = head_to_head(rows, cfg, version)
+            print(f"\n{version} on the same codes: only evolved won {evolved}, only start won {start}")
+    return found
+
+def show_practice(rows, cfg):
+    """Print the ranking of every generation. Returns [(points per game of each plan)], one list per generation."""
+    path = (ROOT / cfg["results"]).parent / "plans.json"
+    if not path.exists():
+        print("Practice has not finished yet.")
+        return []
+    points = []
+    for g in json.loads(path.read_text(encoding="utf-8"))["generations"]:
+        print(f"\ngeneration {g['generation'] + 1}")
+        for entry in g["ranking"]:
+            score, turns, _ = entry["score"]
+            print(f"  {entry['plan']}: {score} points, {-turns:.1f} turns per game")
+        points.append([entry["score"][0] / cfg["games_per_plan"] for entry in g["ranking"]])
+    return points
+
+def style(ax, xlabel, ylabel):
+    ax.set_xlabel(xlabel, color=MUTED)
+    ax.set_ylabel(ylabel, color=MUTED)
+    ax.tick_params(colors=MUTED, length=0)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side, spine in ax.spines.items():
+        spine.set_visible(side == "bottom")
+        spine.set_color(AXIS)
+
+def draw_games(plt, found, cfg):
+    """One panel per defender: the share of games won within each number of turns."""
+    versions = list(dict.fromkeys(version for version, _ in found))
+    fig, axes = plt.subplots(1, len(versions), figsize=(4 * len(versions), 3.8), sharey=True, squeeze=False)
+    for ax, version in zip(axes[0], versions):
+        for mode in cfg["modes"]:
+            if (version, mode) in found:
+                s = found[version, mode]
+                ax.plot(range(1, len(s["curve"]) + 1), s["curve"], color=COLORS[MODES.index(mode)], linewidth=2,
+                        linestyle="-" if mode in ("evolved", "adaptive") else (0, (4, 2)), label=mode, clip_on=False)
+        games = max(s["games"] for (v, _), s in found.items() if v == version)
+        ax.set_title(f"{version} ({games} games each)", color=INK, fontsize=11, loc="left")
+        ax.set_ylim(0, 1)
+        ax.yaxis.set_major_formatter(plt.matplotlib.ticker.PercentFormatter(1))
+        ax.xaxis.set_major_locator(plt.matplotlib.ticker.MaxNLocator(integer=True))
+        style(ax, "Turns", "Games won so far" if ax is axes[0][0] else "")
+    handles = {label: h for ax in axes[0] for h, label in zip(*ax.get_legend_handles_labels())}
+    fig.legend(handles.values(), handles.keys(), loc="upper center", ncol=len(handles), frameon=False, labelcolor=INK)
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    return fig
+
+def draw_practice(plt, points):
+    """Every plan as a dot, and the average of each generation as a line."""
+    fig, ax = plt.subplots(figsize=(6.5, 3.8))
+    for g, plans in enumerate(points, 1):
+        for value, n in Counter(plans).items():   # plans with equal scores sit side by side
+            ax.scatter([g + (i - (n - 1) / 2) * 0.09 for i in range(n)], [value] * n, s=48,
+                       color="#9dc8f7", edgecolors="white", linewidths=1.5, zorder=2, clip_on=False,
+                       label="one plan" if g == 1 and value == plans[0] else None)
+    ax.plot(range(1, len(points) + 1), [sum(p) / len(p) for p in points], color=COLORS[0], linewidth=2,
+            marker="o", markersize=7, zorder=3, label="average", clip_on=False)
+    ax.set_ylim(0, 2)
+    ax.set_xticks(range(1, len(points) + 1))
+    style(ax, "Generation", "Points per practice game")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=2, frameon=False, labelcolor=INK)
+    fig.tight_layout()
+    return fig
+
+def draw(path, make, *args):
+    """Save a chart, or explain how to get one."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import matplotlib.ticker
+    except ImportError:
+        print("\nNo chart: matplotlib is missing. Run: pip install -r requirements.txt")
+        return
+    make(plt, *args).savefig(path, dpi=150)
+    print(f"\nChart saved in {path}")
+
+def main(cfg):
+    path = ROOT / cfg["results"]
+    rows = load(path)
+    if not rows:
+        raise SystemExit(f"No results in {cfg['results']} yet.")
+    if "generations" in cfg:
+        points = show_practice(rows, cfg)
+        if points:
+            draw(path.parent / "generations.png", draw_practice, points)
+        return
+    found = show_games(rows, cfg)
+    if found:
+        draw(path.parent / "success.png", draw_games, found, cfg)
+
+if __name__ == "__main__":
+    main(load_config())
