@@ -64,6 +64,17 @@ class Runs(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "changed"):
             self.run_final()
 
+    def test_a_run_can_continue_from_a_named_earlier_version(self):
+        whole = self.run_final()
+        path = self.root / self.cfg["results"]
+        half = [{**row, "fp": "earlier"} for row in whole[:len(whole) // 2]]
+        path.write_text("".join(json.dumps(row) + "\n" for row in half), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            self.run_final()
+        rows = self.run_final(continues="earlier")
+        self.assertEqual(rows[:len(half)], half)
+        self.assertEqual([{**r, "fp": ""} for r in rows], [{**r, "fp": ""} for r in whole])
+
     def test_missing_plans_are_explained(self):
         (self.root / "runs/e/plans.json").unlink()
         with self.assertRaisesRegex(SystemExit, "python src/evolve.py e"):
@@ -112,6 +123,21 @@ class Ollama(unittest.TestCase):
                 clients.check_models(CFG)
             with self.assertRaisesRegex(SystemExit, "Is Ollama running"):
                 clients.chat(CFG, "m", [], 0, 1)
+
+    def test_a_reply_cut_off_for_repeating_is_kept(self):
+        cut = b'{"error": "prediction aborted, token repeat limit reached"}'
+        refused = urllib.error.HTTPError("url", 500, "Internal Server Error", {}, io.BytesIO(cut))
+        streamed = io.BytesIO(b'{"message": {"content": "ay"}}\n{"message": {"content": "ay"}}\n' + cut + b"\n")
+        with patch("urllib.request.urlopen", side_effect=[refused, streamed]) as opened:
+            self.assertEqual(clients.chat(CFG, "defender", [], 0.7, 1), "ayay")
+        first, second = (json.loads(call.args[0].data) for call in opened.call_args_list)
+        self.assertEqual({**first, "stream": True}, second)
+
+    def test_other_errors_still_stop_the_run(self):
+        reason = io.BytesIO(b'{"error": "out of memory"}')
+        error = urllib.error.HTTPError("url", 500, "Internal Server Error", {}, reason)
+        with patch("urllib.request.urlopen", side_effect=error), self.assertRaises(SystemExit):
+            clients.chat(CFG, "defender", [], 0.7, 1)
 
     def test_missing_model(self):
         with patch("clients.request", side_effect=[{"version": "1"}, {"models": []}]):

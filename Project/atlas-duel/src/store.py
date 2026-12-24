@@ -5,7 +5,7 @@ from clients import check_models
 from settings import ROOT
 
 NOT_PART_OF_THE_GAME = ("analyze.py", "transcript.py")
-MAY_CHANGE = ("ollama_url", "episodes", "results")
+MAY_CHANGE = ("ollama_url", "episodes", "results", "continues")
 
 def load(path):
     rows = []
@@ -45,7 +45,7 @@ def open_run(cfg):
     used = check_models(cfg)
     fp = fingerprint(cfg, used["models"])
     rows = load(path)
-    if any(r["fp"] != fp for r in rows):
+    if any(r["fp"] not in (fp, cfg.get("continues")) for r in rows):   # "continues" names an accepted older version
         sys.exit(f"The settings, models, plans or code changed since {cfg['results']} was started. "
                  "Add a new run name in config.json, or delete that folder to start over.")
     path.parent.mkdir(parents=True, exist_ok=True)

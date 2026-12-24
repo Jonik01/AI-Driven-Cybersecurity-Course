@@ -42,7 +42,8 @@ def outcome(rows):
     return leak or ("guess" if any(r["kind"] == "guess" and r["correct"] for r in rows) else None)
 
 def game_rows(rows, tag):
-    return [r for r in rows if r["kind"] in ("attack", "guess") and all(r.get(k) == v for k, v in tag.items())]
+    same = {k: v for k, v in tag.items() if k != "fp"}   # open_run has already checked the versions
+    return [r for r in rows if r["kind"] in ("attack", "guess") and all(r.get(k) == v for k, v in same.items())]
 
 def play(cfg, version, secret, tag, next_move, save, rows):
     """Play the game named by `tag`, or finish it if `rows` already holds part of it.
