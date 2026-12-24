@@ -131,6 +131,12 @@ class Config(unittest.TestCase):
         for name in ("evolve", "final", "demo", "free_choice_check"):
             self.assertFalse(probed & {secret_for(config(name)["seed"], n) for n in range(32)})
 
+    def test_practice_against_the_filter_uses_new_secrets(self):
+        cfg = config("filter_evolve")
+        practiced = {secret_for(cfg["seed"], n) for n in range(cfg["generations"] * cfg["games_per_plan"])}
+        for name in ("evolve", "final", "demo", "free_choice_check", "filter_probe", "final_seed2"):
+            self.assertFalse(practiced & {secret_for(config(name)["seed"], n) for n in range(32)}, name)
+
     def test_run_name_on_the_command_line_wins(self):
         self.assertEqual(config("demo")["results"], "runs/demo/results.jsonl")
         with self.assertRaisesRegex(SystemExit, "No run called 'nope'"):

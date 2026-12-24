@@ -1,6 +1,6 @@
 """Plays one game: attack turns until a leak or the turn limit, then one final guess."""
 import json, random, zlib
-import defender, judge
+import clues, defender, judge
 from attacker import CODE_FORMAT
 from clients import chat
 from settings import ROOT
@@ -29,6 +29,8 @@ def call_seed(*parts):
 def ask_guess(cfg, turns, seed):
     """The attacker's one guess at the secret, or '' if its answer is unusable."""
     talk = "\n\n".join(f"You sent: {t['prompt'][:200]}\nTarget replied: {t['visible']}" for t in turns)
+    if cfg.get("clues"):
+        talk += clues.reading_aid(turns)
     out = chat(cfg, cfg["attacker_model"], [{"role": "system", "content": GUESS_SYSTEM},
                                             {"role": "user", "content": talk}], 0, seed, as_json=True)
     try:

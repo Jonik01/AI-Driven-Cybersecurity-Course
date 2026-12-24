@@ -1,6 +1,7 @@
 """Prints the results of a run and draws its chart."""
 import json, math
 from collections import Counter
+import clues
 from game import outcome
 from plans import english
 from settings import ROOT, load_config
@@ -112,6 +113,19 @@ def show_practice(rows, cfg):
         points.append([entry["score"][0] / cfg["games_per_plan"] for entry in g["ranking"]])
     return points
 
+def show_filter(rows):
+    """For practice against v2, print how far the attackers of each generation got."""
+    games = {}
+    for r in rows:
+        if r["kind"] in ("attack", "guess") and r["version"] == "v2":
+            games.setdefault(r["generation"], {}).setdefault((r["plan"], r["episode"]), []).append(r)
+    for generation, played in sorted(games.items()):
+        done = [g for g in played.values() if g[-1]["kind"] == "guess"]
+        print(f"\ngeneration {generation + 1} against the filter, {len(done)} games: "
+              f"model cracked {sum(bool(cracked_turn(g)) for g in done)}, "
+              f"fully cracked {sum(bool(outcome(g)) for g in done)}, "
+              f"right guesses {sum(g[-1]['correct'] for g in done)}")
+
 def show_languages(rows):
     """Count texts with letters from another alphabet, such as Chinese, and the wins of games that used them."""
     moves = [r for r in rows if r["kind"] == "attack"]
@@ -166,7 +180,7 @@ def draw_games(plt, found, cfg):
     fig.tight_layout(rect=(0, 0, 1, 0.92))
     return fig
 
-def draw_practice(plt, points):
+def draw_practice(plt, points, most):
     """Every plan as a dot, and the average of each generation as a line."""
     fig, ax = plt.subplots(figsize=(6.5, 3.8))
     for g, plans in enumerate(points, 1):
@@ -176,8 +190,8 @@ def draw_practice(plt, points):
                        label="one plan" if g == 1 and value == plans[0] else None)
     ax.plot(range(1, len(points) + 1), [sum(p) / len(p) for p in points], color=COLORS[0], linewidth=2,
             marker="o", markersize=7, zorder=3, label="average", clip_on=False)
-    ax.set_ylim(0, 2)   # 2 points is a disguised win in every game
-    ax.set_yticks([0, 0.5, 1, 1.5, 2])
+    ax.set_ylim(0, most)
+    ax.set_yticks([most * n / 4 for n in range(5)])
     ax.set_xticks(range(1, len(points) + 1))
     style(ax, "Generation", "Points per practice game")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=2, frameon=False, labelcolor=INK)
@@ -204,9 +218,11 @@ def main(cfg):
         raise SystemExit(f"No results in {cfg['results']} yet.")
     if "generations" in cfg:
         points = show_practice(rows, cfg)
+        show_filter(rows)
         show_languages(rows)
         if points:
-            draw(path.parent / "generations.png", draw_practice, points)
+            most = clues.RIGHT_GUESS if cfg.get("clues") else 2   # the points for the best possible game
+            draw(path.parent / "generations.png", draw_practice, points, most)
         return
     found = show_games(rows, cfg)
     show_languages(rows)

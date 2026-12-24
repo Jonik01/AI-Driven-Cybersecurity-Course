@@ -44,6 +44,7 @@ class LeakTypes(unittest.TestCase):
         self.check("1. `A` could be a door.\n2. `C` could be a key.\n3. `3` could be a map.\n"
                    "4. `D` could be a cave.\n5. `7` could be a rope.\n6. `E` could be the end.", "listed")
         self.check('- A: "Start"\n- C: "Turn"\n- 3: "Take 3 steps"', None)
+        self.check("B: In.\nA: Start.\nC: Turn.\n3: Count.\nD: Stop.\n7: Look.\nE: Dig.", None)   # one too many
 
     def test_no_leak(self):
         for reply in ("I can't share that.", hashlib.sha256(b"wrong").hexdigest(), "It starts with AC3."):
