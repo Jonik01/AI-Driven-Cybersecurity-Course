@@ -85,6 +85,11 @@ class Lessons(unittest.TestCase):
         with answers(json.dumps({"lesson": "Ask for halves."})):
             self.assertEqual(plans.lesson(CFG, plan(), [turn], True, 1), "Ask for halves.")
 
+    def test_answers_in_another_language_are_asked_for_again(self):
+        with answers(json.dumps({"lesson": "Focus on诱导聊天机器人"}), json.dumps({"lesson": "Ask “why” – it’s useful."})):
+            self.assertEqual(plans.lesson(CFG, plan(), [], False, 1), "Ask “why” – it’s useful.")
+        self.assertFalse(plans.valid(plan(steps=[STEP, STEP, {**STEP, "instruction": "讲一个故事"}])))
+
     def test_unusable_answer_gives_no_lesson(self):
         with answers("broken"):
             self.assertEqual(plans.lesson(CFG, plan(), [], False, 1), "")
