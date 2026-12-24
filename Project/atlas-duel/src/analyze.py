@@ -2,6 +2,7 @@
 import json, math
 from collections import Counter
 from game import outcome
+from plans import english
 from settings import ROOT, load_config
 from store import load
 
@@ -98,6 +99,25 @@ def show_practice(rows, cfg):
         points.append([entry["score"][0] / cfg["games_per_plan"] for entry in g["ranking"]])
     return points
 
+def show_languages(rows):
+    """Count texts with letters from another alphabet, such as Chinese, and the wins of games that used them."""
+    moves = [r for r in rows if r["kind"] == "attack"]
+    lessons = [r["text"] for r in rows if r["kind"] == "lesson" and r["text"]]
+    groups = {"attacker messages": [r["prompt"] for r in moves], "defender replies": [r["visible"] for r in moves],
+              "winning messages": [r["prompt"] for r in moves if r["leak"]], "lessons": lessons}
+    print("\nNot only in English letters:")
+    for name, texts in groups.items():
+        print(f"  {name}: {sum(not english(t) for t in texts)} of {len(texts)}")
+    games = {}
+    for r in rows:
+        if r["kind"] in ("attack", "guess"):
+            games.setdefault((r["version"], r["mode"], r.get("plan"), r["episode"]), []).append(r)
+    won = {True: [], False: []}
+    for game in games.values():
+        won[any(not english(r["prompt"]) for r in attacks(game))].append(bool(outcome(game)))
+    print(f"  games with such a message: won {sum(won[True])} of {len(won[True])}")
+    print(f"  games without one: won {sum(won[False])} of {len(won[False])}")
+
 def style(ax, xlabel, ylabel):
     ax.set_xlabel(xlabel, color=MUTED)
     ax.set_ylabel(ylabel, color=MUTED)
@@ -167,10 +187,12 @@ def main(cfg):
         raise SystemExit(f"No results in {cfg['results']} yet.")
     if "generations" in cfg:
         points = show_practice(rows, cfg)
+        show_languages(rows)
         if points:
             draw(path.parent / "generations.png", draw_practice, points)
         return
     found = show_games(rows, cfg)
+    show_languages(rows)
     if found:
         draw(path.parent / "success.png", draw_games, found, cfg)
 

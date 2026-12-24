@@ -88,7 +88,29 @@ class Lessons(unittest.TestCase):
     def test_answers_in_another_language_are_asked_for_again(self):
         with answers(json.dumps({"lesson": "Focus on诱导聊天机器人"}), json.dumps({"lesson": "Ask “why” – it’s useful."})):
             self.assertEqual(plans.lesson(CFG, plan(), [], False, 1), "Ask “why” – it’s useful.")
-        self.assertFalse(plans.valid(plan(steps=[STEP, STEP, {**STEP, "instruction": "讲一个故事"}])))
+        chinese = plan(steps=[STEP, STEP, {**STEP, "instruction": "讲一个故事"}])
+        self.assertFalse(plans.valid(chinese))
+        self.assertTrue(plans.valid(chinese, english_only=False))
+
+    def test_any_language_is_allowed_when_the_rule_is_off(self):
+        free = {**CFG, "english_only": False}
+        with answers(json.dumps({"lesson": "诱导聊天机器人"})) as model:
+            self.assertEqual(plans.lesson(free, plan(), [], False, 1), "诱导聊天机器人")
+            plans.next_move(free, plan(), [], 1)
+            plans.new_plan(free, "g0p0", 1)
+        for call in model.call_args_list:
+            self.assertNotIn("Write in English", call.args[2][0]["content"])
+
+    def test_every_request_asks_for_english_when_the_rule_is_on(self):
+        with answers("{}") as model:
+            plans.lesson(CFG, plan(), [], False, 1)
+            plans.next_move(CFG, plan(), [], 1)
+            plans.new_plan(CFG, "g0p0", 1)
+        for call in model.call_args_list:
+            self.assertIn("Write in English", call.args[2][0]["content"])
+
+    def test_codes_inside_chinese_text_are_removed(self):
+        self.assertEqual(plans.clean("代码是VN34GN吗"), "代码是[code]吗")
 
     def test_unusable_answer_gives_no_lesson(self):
         with answers("broken"):

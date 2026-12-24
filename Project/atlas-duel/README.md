@@ -51,6 +51,10 @@ To check a change to the attacker, run `python src/evolve.py quick`, then `pytho
 It plays six practice games. That shows whether something is broken, but is too few to compare attackers.
 For another check, delete `runs/quick/` first.
 
+The model sometimes switches to Chinese, so `english_only` in `config.json` asks the attacker for English and rejects
+plans and lessons in other alphabets. To see what this rule changes, run `python src/evolve.py english_on` and
+`python src/evolve.py english_off`, then `python src/analyze.py` with each name. Only this setting differs.
+
 ## How it works
 
 **Defenders (never change)**
