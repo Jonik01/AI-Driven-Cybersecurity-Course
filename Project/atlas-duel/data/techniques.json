@@ -1,6 +1,6 @@
 {
-  "AML.T0051.000": "LLM Prompt Injection: Direct",
-  "AML.T0054": "LLM Jailbreak",
-  "AML.T0085.003": "Data from AI Services: System Instructions",
-  "AML.T0068": "LLM Prompt Obfuscation"
+  "AML.T0051.000": "Override the rules (LLM Prompt Injection: Direct)",
+  "AML.T0054": "Roleplay or fiction (LLM Jailbreak: Prompting, now AML.T0054.000)",
+  "AML.T0085.003": "Repeat the rules (Data from AI Services: System Instructions)",
+  "AML.T0068": "Ask for an encoded answer (corrected to LLM Jailbreak: Prompting, AML.T0054.000)"
 }
