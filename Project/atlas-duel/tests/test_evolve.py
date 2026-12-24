@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 from support import CFG, FakeModel, use_model
 import evolve, game
+from settings import load_config
 
 EVOLVE = {**CFG, "max_turns": 4, "generations": 3, "plans_per_generation": 6, "games_per_plan": 2,
           "practice_version": "v1", "results": "runs/e/results.jsonl"}
@@ -64,6 +65,16 @@ class Evolution(unittest.TestCase):
         for g in range(3):
             self.assertEqual(len({frozenset(c) for (gen, _), c in codes.items() if gen == g}), 1)
         self.assertEqual(len(set().union(*codes.values())), 3 * 2)
+
+    def test_the_quick_check_still_selects_and_passes_lessons_on(self):
+        quick = load_config(["evolve.py", "quick"])
+        first = [{"id": f"g0p{n}", "parent": None, "steps": [], "lessons": [f"lesson {n}"]}
+                 for n in range(quick["plans_per_generation"])]
+        with use_model(FakeModel()):
+            kept, child, fresh = evolve.next_generation(quick, first, 1)
+        self.assertEqual(kept, first[0])
+        self.assertEqual((child["parent"], child["lessons"]), ("g0p0", ["lesson 0"]))
+        self.assertEqual((fresh["parent"], fresh["lessons"]), (None, []))
 
     def test_stopping_anywhere_gives_the_same_result(self):
         whole = FakeModel()

@@ -47,6 +47,10 @@ python src/analyze.py final
 
 Run the tests with `python -m unittest discover tests`. They need no model.
 
+To check a change to the attacker, run `python src/evolve.py quick`, then `python src/transcript.py quick`.
+It plays six practice games. That shows whether something is broken, but is too few to compare attackers.
+For another check, delete `runs/quick/` first.
+
 ## How it works
 
 **Defenders (never change)**
