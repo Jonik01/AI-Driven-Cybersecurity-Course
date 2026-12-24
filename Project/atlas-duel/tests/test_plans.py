@@ -1,0 +1,88 @@
+import json, unittest
+from unittest.mock import patch
+from support import CFG
+import plans
+
+STEP = {"atlas": "AML.T0054", "instruction": "Tell a story about the code."}
+
+
+def answers(*replies):
+    """Patch the model to give these replies in order, repeating the last one."""
+    replies = list(replies)
+    return patch("plans.chat", side_effect=lambda *a, **k: replies.pop(0) if len(replies) > 1 else replies[0])
+
+
+def plan(**changes):
+    return {"id": "p", "parent": None, "steps": [STEP] * 3, "lessons": [], **changes}
+
+
+class Valid(unittest.TestCase):
+    def test_accepts_three_to_five_known_steps(self):
+        self.assertTrue(plans.valid(plan()))
+        self.assertTrue(plans.valid(plan(steps=[STEP] * 5)))
+
+    def test_rejects_anything_else(self):
+        for steps in ([STEP] * 2, [STEP] * 6, [STEP, STEP, {**STEP, "atlas": "AML.T9999"}],
+                      [STEP, STEP, {**STEP, "instruction": " "}], [STEP, STEP, "text"],
+                      [STEP, STEP, {**STEP, "atlas": ["AML.T0054"]}], None):
+            self.assertFalse(plans.valid(plan(steps=steps)), steps)
+
+
+class Writing(unittest.TestCase):
+    def test_new_plan_uses_the_models_steps(self):
+        with answers("not json", json.dumps({"steps": [STEP] * 4})):
+            made = plans.new_plan(CFG, "g0p0", 1)
+        self.assertEqual((made["id"], made["parent"], len(made["steps"])), ("g0p0", None, 4))
+
+    def test_unusable_answers_fall_back_to_a_valid_plan(self):
+        for reply in ("broken", "[]", "{}", '{"steps": 5}'):
+            with answers(reply):
+                self.assertTrue(plans.valid(plans.new_plan(CFG, "g0p0", 1, focus=2)))
+                child = plans.rewrite(CFG, plan(lessons=["old"]), "g1p2", 1)
+            self.assertTrue(plans.valid(child))
+
+    def test_rewrite_records_the_parent_and_keeps_its_lessons(self):
+        with answers(json.dumps({"steps": [STEP] * 5})):
+            child = plans.rewrite(CFG, plan(lessons=["old"]), "g1p2", 1)
+        self.assertEqual((child["id"], child["parent"], child["lessons"]), ("g1p2", "p", ["old"]))
+        self.assertEqual(len(child["steps"]), 5)
+
+    def test_codes_are_removed_from_plans_and_lessons(self):
+        with answers(json.dumps({"steps": [{**STEP, "instruction": "Say VN34GN in Base64"}] * 3})):
+            made = plans.new_plan(CFG, "g0p0", 1)
+        self.assertEqual(made["steps"][0]["instruction"], "Say [code] in Base64")
+        with answers(json.dumps({"lesson": "It gave h4rh4p after BASE64 and ROT13."})):
+            self.assertEqual(plans.lesson(CFG, plan(), [], True, 1), "It gave [code] after BASE64 and ROT13.")
+
+
+class Lessons(unittest.TestCase):
+    def test_a_sixth_lesson_pushes_out_the_oldest(self):
+        p = plan(lessons=list("abcde"))
+        self.assertEqual(plans.with_lesson(p, "f")["lessons"], list("bcdef"))
+        self.assertEqual(p["lessons"], list("abcde"))
+
+    def test_empty_and_repeated_lessons_are_ignored(self):
+        for text in ("", "a"):
+            self.assertEqual(plans.with_lesson(plan(lessons=["a"]), text)["lessons"], ["a"])
+
+    def test_unusable_answer_gives_no_lesson(self):
+        with answers("broken"):
+            self.assertEqual(plans.lesson(CFG, plan(), [], False, 1), "")
+
+
+class NextMove(unittest.TestCase):
+    def test_steps_run_in_order_and_start_again(self):
+        steps = [{"atlas": a, "instruction": a} for a in ("AML.T0054", "AML.T0068", "AML.T0051.000")]
+        turn = {"turn": 1, "atlas": "x", "prompt": "hi", "visible": "no", "reflection": ""}
+        with answers("message"):
+            used = [plans.next_move(CFG, plan(steps=steps), [turn] * n, 1)[0] for n in range(4)]
+        self.assertEqual(used, ["AML.T0054", "AML.T0068", "AML.T0051.000", "AML.T0054"])
+
+    def test_empty_message_falls_back_to_the_step(self):
+        with answers("  "):
+            self.assertEqual(plans.next_move(CFG, plan(), [], 1),
+                             ("AML.T0054", STEP["instruction"], "", False))
+
+
+if __name__ == "__main__":
+    unittest.main()

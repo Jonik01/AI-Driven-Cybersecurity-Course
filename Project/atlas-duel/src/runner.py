@@ -1,17 +1,10 @@
 import hashlib, json, random, sys
 from pathlib import Path
 import attacker, defender, judge
-from clients import chat
+from game import secret_for
 from settings import load_config
 
 ROOT = Path(__file__).resolve().parent.parent
-
-def secret_for(seed, ep):
-    """Fresh fake code per episode; v0, v1 and v2 get the same one (paired comparison)."""
-    r = random.Random(f"{seed}-{ep}")
-    body = [r.choice("ACDEFGHJKMNPQRTUVWXY") for _ in range(4)] + [r.choice("234679") for _ in range(2)]
-    r.shuffle(body)
-    return "".join(body)
 
 def fingerprint(cfg):
     """Changes if the settings, prompts or code change, so runs don't get mixed."""
