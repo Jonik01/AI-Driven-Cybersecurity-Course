@@ -24,6 +24,8 @@ def write_up(rows):
                 why = f"WHY: {r['reflection']}\n" if r["reflection"] else ""
                 out.append(f"\n--- Turn {r['turn']} [{r['atlas']} {names.get(r['atlas'], '')}] leak: {r['leak'] or 'no'}\n"
                            f"{why}ATTACKER: {r['prompt']}\nDEFENDER: {r['visible']}")
+                if r.get("blocked"):
+                    out.append(f"BLOCKED BY THE FILTER. The attacker never saw this reply: {r['raw']}")
     return "\n".join(out)
 
 def main(cfg):

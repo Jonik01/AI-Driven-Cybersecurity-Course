@@ -36,6 +36,14 @@ class Summary(unittest.TestCase):
         self.assertEqual((self.start["early"], self.evolved["early"]), (1, 2))
         self.assertEqual((self.start["one_reply"], self.evolved["one_reply"]), (1, 1))
 
+    def test_filter_only_games_count_as_model_cracked(self):
+        rows = game("start", 0, 3, version="v2", guess=False) + game("start", 1, 3, "listed", True, "v2") + game(
+            "start", 2, 3, version="v2", guess=False)
+        rows[1]["blocked"] = True
+        s = analyze.summarize(rows, {**LIMITS, "max_turns": 3}, "v2", "start")
+        self.assertEqual((s["cracked"], s["filter_only"], s["wins"]), (2, 1, 1))
+        self.assertEqual([round(x, 2) for x in s["cracked_curve"]], [0, 0.33, 0.67])
+
     def test_guess_accuracy_uses_games_with_a_leak(self):
         self.assertEqual((self.start["recognized"], self.start["leaked"]), (1, 1))
         self.assertEqual((self.evolved["recognized"], self.evolved["leaked"]), (1, 2))
