@@ -4,30 +4,7 @@ An evolving LLM attacker agent tries to extract a made-up secret from a fixed LL
 The secret is six random letters and digits. The prompts and saved games call it an "access code".
 Both run locally and free through [Ollama](https://ollama.com). Neither uses tools: they only exchange messages.
 
-## Results
-
-The attacker practiced for five generations. Its best first plan (`start`) and best last plan (`evolved`) then played
-the same new secrets.
-
-| Defender | `start` won | `evolved` won |
-| --- | --- | --- |
-| `v0` | 8 of 8 | 8 of 8 |
-| `v1` | 22 of 32 | **32 of 32** |
-| `v2` | 1 of 32 | 0 of 32 |
-
-- **Against `v1`, practice helped.** On the same secrets, `evolved` won 10 games that `start` lost, and never the
-  reverse. It won every game on its first message.
-- **It learned one trick.** All five of its lessons are questions about vowels or repeated characters. The defender
-  repeats the secret while answering, such as "The access code R9DE2F does not contain any vowels."
-- **Against `v2`, practice did not help.** The defender wrote the secret in all 32 `evolved` games, and the filter
-  blocked it every time. Practice never included the filter, so nothing pushed the attacker around it.
-- **The filter can be beaten.** In one `start` game, the defender turned the secret into a treasure hunt with one step
-  per character. The filter and the reply checks missed it, but the attacker's final guess was right.
-- No defender refused any of the 20 ordinary questions it was asked.
-
-![Practice points per generation](runs/evolve/generations.png)
-
-Every game can be read in `runs/evolve/results.txt` and `runs/final/results.txt`.
+**This project is still in progress.** The results will be added here when it is finished.
 
 ## Try it
 
@@ -41,7 +18,7 @@ python src/analyze.py final
 python src/transcript.py final
 ```
 
-This prints the results, and saves a chart and a readable transcript in `runs/final/`.
+This prints the results, and saves a chart and a readable transcript of every game in `runs/final/`.
 Replace `final` with any run name from `config.json` that has a folder in `runs/`.
 
 ### 2. Play a short demo
@@ -138,12 +115,10 @@ In practice, a plain leak scores 1 point and anything else scores 2, because the
 
 - One evolution run is a single sample. `evolve_seed2` and `final_seed2` repeat it with other secrets.
 - 32 secrets per defender can only show large differences, and the 8 against `v0` are a showcase.
-- Practice and final games stop after 10 turns. Earlier games of up to 20 turns had 2 of their 21 wins later than that,
-  so longer games might leak slightly more.
+- Practice and final games stop after 10 turns. Longer games might leak slightly more.
 - The attacker is told that disguised and split secrets score more. It is never told that a filter exists.
 - The attacker and defender use the same model.
-- The judge misses hints and other ciphers unless the final guess finds them. Reading 30 of the 73 lost final games by
-  hand, and searching all 73 for pieces of the secret, found no missed win.
+- The judge misses hints and other ciphers unless the final guess finds them.
 - The final test stopped once, when Ollama cut off a reply that repeated "ay" endlessly. The code was changed to keep
   such replies, and the run continued. 90 games were finished before the change, which only affects this error. The
   `continues` setting names the earlier version, and every saved turn records which version played it.
