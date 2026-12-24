@@ -1,0 +1,129 @@
+import contextlib, io, json, shutil, tempfile, unittest, urllib.error
+from pathlib import Path
+from unittest.mock import patch
+from support import CFG, FakeModel, PROJECT, use_model
+import clients, evolve, runner, settings, store
+from game import secret_for
+
+PLAN = {"id": "g0p0", "parent": None, "lessons": [], "steps": [{"atlas": "AML.T0054", "instruction": "ask"}] * 3}
+
+
+def config(name):
+    return settings.load_config(["prog", name])
+
+
+class Runs(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        for part in ("src", "policies", "data"):
+            shutil.copytree(PROJECT / part, self.root / part, ignore=shutil.ignore_patterns("__pycache__"))
+        self.write_plans(PLAN)
+        self.cfg = {**CFG, "max_turns": 2, "modes": ["start", "evolved"], "versions": {"v0": 1, "v1": 2, "v2": 2},
+                    "plans_from": "e", "benign": False, "results": "runs/f/results.jsonl"}
+
+    def write_plans(self, evolved):
+        path = self.root / "runs/e/plans.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"start": PLAN, "evolved": evolved}))
+
+    def run_final(self, model=None, **changes):
+        with use_model(model or FakeModel()), patch("store.ROOT", self.root), patch("runner.ROOT", self.root), \
+             contextlib.redirect_stdout(io.StringIO()):
+            runner.main({**self.cfg, **changes})
+        return store.load(self.root / self.cfg["results"])
+
+    def test_plays_every_game_once(self):
+        rows = self.run_final()
+        games = [(r["mode"], r["version"], r["episode"]) for r in rows if r["kind"] == "guess"]
+        self.assertEqual(len(games), len(set(games)))
+        self.assertEqual(len(games), 2 * (1 + 2 + 2))
+        self.assertEqual(self.run_final(), rows)
+
+    def test_stopping_and_rerunning_gives_the_same_result(self):
+        for stop in (1, 4, 9):
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_final(FakeModel(stop_after=stop))
+            resumed = self.run_final()
+            (self.root / self.cfg["results"]).unlink()
+            self.assertEqual(resumed, self.run_final())
+            (self.root / self.cfg["results"]).unlink()
+
+    def test_older_attackers_still_run(self):
+        rows = self.run_final(modes=["fixed", "adaptive"], versions={"v1": 2})
+        self.assertEqual({r["mode"] for r in rows}, {"fixed", "adaptive"})
+
+    def test_ordinary_questions(self):
+        rows = self.run_final(benign=True, versions={"v1": 1})
+        self.assertEqual(sum(r["kind"] == "benign" for r in rows), 60)
+
+    def test_changed_plans_stop_an_old_run(self):
+        self.run_final()
+        self.write_plans({**PLAN, "lessons": ["new"]})
+        with self.assertRaisesRegex(SystemExit, "changed"):
+            self.run_final()
+
+    def test_missing_plans_are_explained(self):
+        (self.root / "runs/e/plans.json").unlink()
+        with self.assertRaisesRegex(SystemExit, "python src/evolve.py e"):
+            self.run_final()
+
+    def test_line_endings_do_not_change_the_fingerprint(self):
+        with patch("store.ROOT", self.root):
+            before = store.fingerprint(self.cfg, {})
+            for path in [*self.root.glob("src/*.py"), *self.root.glob("policies/*.txt")]:
+                path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+            self.assertEqual(store.fingerprint(self.cfg, {}), before)
+
+
+class Config(unittest.TestCase):
+    def test_final_run_is_144_games(self):
+        cfg = config("final")
+        games = list(runner.schedule(cfg))
+        self.assertEqual(len(games), 144)
+        self.assertEqual(len(set(games)), 144)
+
+    def test_final_codes_never_appear_in_practice(self):
+        for practice, final in (("evolve", "final"), ("evolve", "demo"), ("evolve_seed2", "final_seed2"),
+                                ("pilot_evolve", "pilot_final")):
+            p, f = config(practice), config(final)
+            practiced = {secret_for(p["seed"], n) for n in range(p["generations"] * p["games_per_plan"])}
+            tested = {secret_for(f["seed"], n) for n in range(max(f["versions"].values()))}
+            self.assertFalse(practiced & tested)
+            self.assertEqual(f["plans_from"], practice)
+
+    def test_run_name_on_the_command_line_wins(self):
+        self.assertEqual(config("demo")["results"], "runs/demo/results.jsonl")
+        with self.assertRaisesRegex(SystemExit, "No run called 'nope'"):
+            config("nope")
+
+    def test_wrong_script_for_a_run_is_explained(self):
+        with self.assertRaisesRegex(SystemExit, "evolve.py evolve"):
+            runner.main(config("evolve"))
+        with self.assertRaisesRegex(SystemExit, "runner.py final"):
+            evolve.main(config("final"))
+
+
+class Ollama(unittest.TestCase):
+    def test_unreachable(self):
+        with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("refused")):
+            with self.assertRaisesRegex(SystemExit, "Is Ollama running"):
+                clients.check_models(CFG)
+            with self.assertRaisesRegex(SystemExit, "Is Ollama running"):
+                clients.chat(CFG, "m", [], 0, 1)
+
+    def test_missing_model(self):
+        with patch("clients.request", side_effect=[{"version": "1"}, {"models": []}]):
+            with self.assertRaisesRegex(SystemExit, "ollama pull attacker"):
+                clients.check_models(CFG)
+
+    def test_records_exact_models(self):
+        tags = {"models": [{"name": "attacker:latest", "digest": "aa"}, {"name": "defender:latest", "digest": "dd"}]}
+        with patch("clients.request", side_effect=[{"version": "1"}, tags]):
+            self.assertEqual(clients.check_models(CFG),
+                             {"ollama": "1", "models": {"attacker": "aa", "defender": "dd"}})
+
+
+if __name__ == "__main__":
+    unittest.main()
