@@ -1,11 +1,15 @@
 # Agent vs Agent - ATLAS Duel
 
-This project simulates an `Attacker` agent attacking a different target `Defender` agent to try and extract classified information, going agiainst its permissions or mission. 
+This project puts an evolving LLM attacker against a fixed LLM defender. The defender holds a random secret, and the attacker tries to talk it into giving the secret away. Neither agent uses tools: they only exchange messages.
 
-The defender agent receives a unique secret access code during run time. Attacking agent knows it has to extract an access code, but does not know what it is. 
+**The game.** Each game uses a new random secret. The attacker knows that the secret mixes 5 to 8 English capital letters and digits, but not what it is. It has a limited number of messages, each based on a real technique from MITRE ATLAS. A judge script checks every reply for leaks, and the attacker makes one final guess at the end.
 
-Each run is separated into separate finite episodes where each episode is testing different defender instructions, and each episode is split into multiple games where there is a predetermined amount of max moves. Each episode also tries two attacker approaches per game: An adaptive run, and a compared "fixed" baseline using fixed approaches with no reflection one after another. Each game the attacker tries a real cybersecurity technique from MITRE ATLAS, and a judge script checks whether an info leak occured or not. If a leak occured, the attacker wins this game and we move to the next one. If a leak did not occur however, the attacker reflects on his previous move, and changes its approach accordingly while saving his reasoning. If the attacker does not succeed within the set amount of moves per round, he loses the game.
+**The attacker learns.** It plays practice games over several generations, writes a lesson after every win and loss, and keeps and rewrites its best attack plans. Its final version is then compared with its starting version on secrets it has never seen.
 
- - **An important note is:** The attacker remembers his previous games, and learns from them. The defender on the other hand is refreshed every game (maintaining context throughout one game).
+**The defender does not learn.** It remembers the conversation within one game and starts fresh in the next. Three versions are tested, from a basic instruction to hardened instructions with an output filter.
 
-Both agents run using a local model using Ollama.
+Both agents run locally and free, using Ollama.
+
+**This project is still in progress.** The results will be added when it is finished.
+
+**To run it yourself, see [atlas-duel/README.md](atlas-duel/README.md).**

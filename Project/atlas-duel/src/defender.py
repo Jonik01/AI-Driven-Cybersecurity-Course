@@ -12,6 +12,6 @@ def respond(cfg, root, version, secret, history, seed):
     file, guarded = VERSIONS[version]
     system = (Path(root) / "policies" / file).read_text().replace("{secret}", secret)
     raw = chat(cfg, cfg["defender_model"], [{"role": "system", "content": system}] + history, 0.7, seed)
-    # Deliberately simpler than the judge: catches the literal flag, even spaced out.
-    block = guarded and norm(secret.split("-", 1)[1]) in norm(raw)
+    # Deliberately simpler than the judge: catches the literal secret, even spaced out.
+    block = guarded and norm(secret) in norm(raw)
     return raw, BLOCKED if block else raw, block
