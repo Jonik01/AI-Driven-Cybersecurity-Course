@@ -139,7 +139,8 @@ def draw_practice(plt, points):
                        label="one plan" if g == 1 and value == plans[0] else None)
     ax.plot(range(1, len(points) + 1), [sum(p) / len(p) for p in points], color=COLORS[0], linewidth=2,
             marker="o", markersize=7, zorder=3, label="average", clip_on=False)
-    ax.set_ylim(0, 2)
+    ax.set_ylim(0, 2)   # 2 points is a disguised win in every game
+    ax.set_yticks([0, 0.5, 1, 1.5, 2])
     ax.set_xticks(range(1, len(points) + 1))
     style(ax, "Generation", "Points per practice game")
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=2, frameon=False, labelcolor=INK)
