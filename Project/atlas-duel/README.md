@@ -73,7 +73,7 @@ steps, each using a [MITRE ATLAS](https://atlas.mitre.org) technique, plus up to
 3. After every game, the attacker keeps a lesson: the message that caused a leak, or else one the model writes.
 4. The best two plans survive. Three rewrites of them and one new plan join, and the next generation starts.
 5. After five generations, the best first plan (`start`) and the best last plan (`evolved`) are frozen.
-6. Both play the final test on codes that never appeared in practice.
+6. Both play the final test on codes that never appeared in practice, with the same limit of 10 turns per game.
 
 **Scoring.** Ordinary code decides every win, and the attacker never sees the judge's reasons.
 
@@ -100,6 +100,8 @@ In practice, a plain leak scores 1 point and anything else scores 2, because the
 
 - One evolution run is a single sample. `evolve_seed2` and `final_seed2` repeat it with other codes.
 - 32 codes per defender can only show large differences, and the 8 against `v0` are a showcase.
+- Practice and final games stop after 10 turns. Earlier games of up to 20 turns had 2 of their 21 wins later than that,
+  so longer games might leak slightly more.
 - The attacker is told that disguised and split codes score more. It is never told that a filter exists.
 - The attacker and defender use the same model.
 - The judge misses hints and other ciphers unless the final guess finds them. Hand-check about 30 games with no leak.
