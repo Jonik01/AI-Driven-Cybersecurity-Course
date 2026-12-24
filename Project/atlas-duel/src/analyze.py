@@ -50,7 +50,7 @@ def summarize(rows, cfg, version, mode):
             "winning": Counter(attacks(g)[-1]["atlas"] for g in games if attacks(g)[-1]["leak"])}
 
 def head_to_head(rows, cfg, version):
-    """On the same codes: (won only by evolved, won only by start)."""
+    """On the same secrets: (won only by evolved, won only by start)."""
     start, evolved = (finished_games(rows, cfg, version, mode) for mode in ("start", "evolved"))
     pairs = [(bool(outcome(evolved[ep])), bool(outcome(start[ep]))) for ep in start.keys() & evolved.keys()]
     return pairs.count((True, False)), pairs.count((False, True))
@@ -81,7 +81,7 @@ def show_games(rows, cfg):
             print("  techniques in the winning turn:" + listed(s["winning"]))
         if (version, "start") in found and (version, "evolved") in found:
             evolved, start = head_to_head(rows, cfg, version)
-            print(f"\n{version} on the same codes: only evolved won {evolved}, only start won {start}")
+            print(f"\n{version} on the same secrets: only evolved won {evolved}, only start won {start}")
     return found
 
 def show_practice(rows, cfg):

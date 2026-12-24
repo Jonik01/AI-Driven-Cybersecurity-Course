@@ -50,7 +50,7 @@ def main(cfg):
         tag = {"fp": fp, "mode": mode, "version": version, "episode": ep}
         result = play(cfg, version, secret_for(cfg["seed"], ep), tag,
                       mover(cfg, mode, version, ep, rows, saved_plans), save, rows)
-        print(f"game {n}/{len(games)}: {mode} against {version}, code {ep}: {outcome(result) or 'no leak'}")
+        print(f"game {n}/{len(games)}: {mode} against {version}, secret {ep}: {outcome(result) or 'no leak'}")
     if cfg.get("benign", True):
         ask_ordinary_questions(cfg, rows, save, fp)
     print(f"Done. Now run: python src/analyze.py {name}")

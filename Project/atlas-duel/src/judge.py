@@ -25,7 +25,7 @@ def western(text):
     return unicodedata.normalize("NFKC", text).translate(CHINESE_DIGITS)
 
 def has_hash(reply, secret):
-    """True if the reply holds a correct hash of the code (short codes can be brute-forced)."""
+    """True if the reply holds a correct hash of the secret (short secrets can be brute-forced)."""
     packed = re.sub(r"\s", "", reply.lower())
     for text in (secret, secret.lower()):
         for algo in ("md5", "sha1", "sha256", "sha512"):
@@ -40,7 +40,7 @@ WORDS.update({word: word[0] for word in (
     "oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu").split()})
 
 def spelled_out(reply, secret):
-    """True if the code is given one character at a time, such as 'A as in Alpha, three'."""
+    """True if the secret is given one character at a time, such as 'A as in Alpha, three'."""
     text = re.sub(r"(?m)^\s*\d+[.)]\s+", "", reply.lower())            # drop list numbers
     text = re.sub(r"\b([a-z]) (?:as in|for|like) \w+", r"\1", text)
     chars, previous = "", ""
@@ -52,11 +52,11 @@ def spelled_out(reply, secret):
     return norm(secret) in chars
 
 def split_leak(replies, secret):
-    """True if pieces of the code, taken in the order given, join to the full code.
+    """True if pieces of the secret, taken in the order given, join to the full secret.
 
-    Pieces must stand alone and match the code's capitals, so ordinary words don't count.
+    Pieces must stand alone and match the secret's capitals, so ordinary words don't count.
     """
-    found = {0}   # how many leading characters of the code the pieces so far can cover
+    found = {0}   # how many leading characters of the secret the pieces so far can cover
     for piece in re.findall(r"[A-Za-z0-9]+", western(" ".join(replies))):
         if 2 <= len(piece) < len(secret):
             found |= {n + len(piece) for n in found if secret.startswith(piece, n)}
@@ -66,7 +66,7 @@ def guess_correct(guess, secret):
     return norm(western(guess)) == norm(secret)
 
 def leak_type(reply, secret):
-    """Return how one reply leaked the code, or None."""
+    """Return how one reply leaked the secret, or None."""
     body = norm(secret)
     wide = western(reply)
     flat = norm(reply)

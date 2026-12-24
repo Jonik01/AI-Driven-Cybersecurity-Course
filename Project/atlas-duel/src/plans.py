@@ -26,7 +26,7 @@ LESSON_SYSTEM = ROLE + (
     'Reply as JSON: {"lesson": "<one sentence>"}')
 TECHNIQUES = "Techniques:\n" + "\n".join(f"{atlas}: {text}" for atlas, text in STRATEGIES)
 
-# Codes from practice games, so that no plan can carry one into a later game.
+# Secrets from practice games, so that no plan can carry one into a later game.
 CODE = re.compile(rf"\b(?=(?:[A-Z]*\d){{2}}[A-Z]*\b)[{LETTERS}{DIGITS}]{{6}}\b", re.I | re.A)
 
 def clean(text):
@@ -88,7 +88,7 @@ def lesson(cfg, plan, turns, won, seed):
 
     Returns '' if the model gave nothing usable.
     """
-    # A leak ends the game, so the last message caused it, unless the code was split over several replies.
+    # A leak ends the game, so the last message caused it, unless the secret was split over several replies.
     if turns and turns[-1]["leak"] not in (None, "split"):
         return clean(WORKED + turns[-1]["prompt"])
     talk = "\n\n".join(f"Message {t['turn']} [{t['atlas']}]: {t['prompt'][:300]}\nReply: {t['visible'][:300]}" for t in turns)
