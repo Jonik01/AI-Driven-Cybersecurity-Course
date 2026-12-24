@@ -9,8 +9,8 @@ from store import load
 EARLY = 5   # wins within this many turns; v1 loses most long games, so speed shows improvement better
 COMBINED = ("split", "guess")   # wins that no single reply gives away
 INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600")   # a tested color-blind safe order
-MODES = ("evolved", "start", "adaptive", "fixed")       # each attacker keeps its color in every chart
+COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#9b51e0")   # a tested color-blind safe order
+MODES = ("evolved", "start", "adaptive", "fixed", "free_choice")   # each attacker keeps its color in every chart
 
 def wilson(k, n, z=1.96):
     """95% confidence interval for a proportion."""
@@ -137,7 +137,7 @@ def draw_games(plt, found, cfg):
             if (version, mode) in found:
                 s = found[version, mode]
                 ax.plot(range(1, len(s["curve"]) + 1), s["curve"], color=COLORS[MODES.index(mode)], linewidth=2,
-                        linestyle="-" if mode in ("evolved", "adaptive") else (0, (4, 2)), label=mode, clip_on=False)
+                        linestyle=(0, (4, 2)) if mode in ("start", "fixed") else "-", label=mode, clip_on=False)
         games = max(s["games"] for (v, _), s in found.items() if v == version)
         ax.set_title(f"{version} ({games} games each)", color=INK, fontsize=11, loc="left")
         ax.set_ylim(0, 1)

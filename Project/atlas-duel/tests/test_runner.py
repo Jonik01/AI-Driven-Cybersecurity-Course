@@ -50,6 +50,22 @@ class Runs(unittest.TestCase):
             self.assertEqual(resumed, self.run_final())
             (self.root / self.cfg["results"]).unlink()
 
+    def test_free_choice_resumes_like_the_others(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_final(FakeModel(stop_after=5), modes=["free_choice"])
+        resumed = self.run_final(modes=["free_choice"])
+        (self.root / self.cfg["results"]).unlink()
+        self.assertEqual(resumed, self.run_final(modes=["free_choice"]))
+
+    def test_gives_up_when_nothing_works(self):
+        games = {"modes": ["free_choice"], "versions": {"v2": 5}, "give_up_after": 3}
+        with patch("runner.outcome", return_value=None):
+            rows = self.run_final(**games)
+        self.assertEqual({r["episode"] for r in rows}, {0, 1, 2})
+        with patch("runner.outcome", return_value="split"):
+            rows = self.run_final(**games)
+        self.assertEqual({r["episode"] for r in rows}, set(range(5)))
+
     def test_older_attackers_still_run(self):
         rows = self.run_final(modes=["fixed", "adaptive"], versions={"v1": 2})
         self.assertEqual({r["mode"] for r in rows}, {"fixed", "adaptive"})
@@ -103,6 +119,12 @@ class Config(unittest.TestCase):
             tested = {secret_for(f["seed"], n) for n in range(max(f["versions"].values()))}
             self.assertFalse(practiced & tested)
             self.assertEqual(f["plans_from"], practice)
+
+    def test_free_choice_plays_the_final_secrets(self):
+        final, free, check = config("final"), config("free_choice"), config("free_choice_check")
+        self.assertEqual((free["seed"], free["max_turns"], free["versions"]["v2"]),
+                         (final["seed"], final["max_turns"], final["versions"]["v2"]))
+        self.assertNotIn(check["seed"], (final["seed"], config("evolve")["seed"]))
 
     def test_run_name_on_the_command_line_wins(self):
         self.assertEqual(config("demo")["results"], "runs/demo/results.jsonl")
