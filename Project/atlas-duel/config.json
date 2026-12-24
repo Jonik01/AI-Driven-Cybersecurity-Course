@@ -18,9 +18,8 @@
     "trial_v2": {"max_turns": 6, "episodes": 2},
     "trial_v3": {"max_turns": 6, "episodes": 2},
     "full": {},
-    "full_seed2": {"seed": 2}
-  },
-  
-  "big_attacker": {"attacker_model": "qwen2.5:14b"}
+    "full_seed2": {"seed": 2},
+    "big_attacker": {"attacker_model": "qwen2.5:14b"}
+  }
 }
 
