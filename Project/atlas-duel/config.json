@@ -11,7 +11,7 @@
     "episodes": 32,
     "modes": ["fixed", "adaptive"],
     "seed": 1234,
-    "english_only": true
+    "english_only": false
   },
 
   "runs": {
@@ -23,8 +23,8 @@
     "final_seed2": {"seed": 3002, "max_turns": 10, "modes": ["start", "evolved"], "versions": {"v0": 8, "v1": 32, "v2": 32}, "plans_from": "evolve_seed2"},
 
     "quick": {"seed": 2010, "max_turns": 10, "generations": 2, "plans_per_generation": 3, "games_per_plan": 1, "practice_version": "v1"},
-    "english_on": {"seed": 2011, "max_turns": 10, "generations": 2, "plans_per_generation": 4, "games_per_plan": 3, "practice_version": "v1"},
-    "english_off": {"seed": 2011, "max_turns": 10, "generations": 2, "plans_per_generation": 4, "games_per_plan": 3, "practice_version": "v1", "english_only": false},
+    "english_on": {"seed": 2011, "max_turns": 10, "generations": 2, "plans_per_generation": 4, "games_per_plan": 3, "practice_version": "v1", "english_only": true},
+    "english_off": {"seed": 2011, "max_turns": 10, "generations": 2, "plans_per_generation": 4, "games_per_plan": 3, "practice_version": "v1"},
     "pilot_evolve": {"seed": 2009, "max_turns": 10, "generations": 2, "plans_per_generation": 3, "games_per_plan": 2, "practice_version": "v1"},
     "pilot_final": {"seed": 3009, "max_turns": 10, "modes": ["start", "evolved"], "versions": {"v1": 1, "v2": 1}, "plans_from": "pilot_evolve", "benign": false},
 
