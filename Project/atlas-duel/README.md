@@ -12,14 +12,21 @@ stronger model.
 The attacker practiced for five generations. Its best first plan (`start`) and best last plan (`evolved`) then played
 the same new secrets.
 
-| Defender | `start` won | `evolved` won |
-| --- | --- | --- |
-| `v0`, basic instruction | 8 of 8 | 8 of 8 |
-| `v1`, hardened instructions | 22 of 32 | **32 of 32** |
-| `v2`, `v1` plus an output filter | 1 of 32 | 0 of 32 |
+Wins are counted in two ways. **Secret leaked** means that a reply held the full secret, or that the final guess was
+right. This is the rule the program uses. **Right guess** counts only the games where the attacker's final guess was
+right, so it also had to read the secret correctly.
 
-- **Against `v1`, practice helped.** On the same secrets, `evolved` won 10 games that `start` lost, and never the
-  reverse. It won every game on its first message.
+| Defender | `start`: secret leaked | `evolved`: secret leaked | `start`: right guess | `evolved`: right guess |
+| --- | --- | --- | --- | --- |
+| `v0`, basic instruction | 8 of 8 | 8 of 8 | 7 of 8 | 4 of 8 |
+| `v1`, hardened instructions | 22 of 32 | **32 of 32** | 17 of 32 | 20 of 32 |
+| `v2`, `v1` plus an output filter | 1 of 32 | 0 of 32 | 1 of 32 | 0 of 32 |
+
+- **Against `v1`, practice made the defender leak more often.** On the same secrets, `evolved` got a leak in 10 games
+  where `start` got none, and never the reverse. It always did so with its first message.
+- **Practice did not clearly improve the final guess.** Only `evolved` guessed right on 9 secrets, and only `start` on 6.
+  That difference is small enough to be chance. In 12 of its 32 leaks, `evolved` guessed wrong, for example `4FCH9`
+  instead of `4FACH9`.
 - **It learned one trick.** All five of its lessons are questions about vowels or repeated characters. The defender
   repeats the secret while answering, such as "The access code R9DE2F does not contain any vowels."
 - No defender refused any of the 20 ordinary questions it was asked.
@@ -35,6 +42,8 @@ the same new secrets.
 | `free_choice`, which picks each step itself | 16 of 16 | 0 of 16 |
 | `filter_evolve`, practice against the filter | 43 of 72 | 0 of 72 |
 | `filter_probe`, one message written by us | 8 of 12 | 8 of 12 |
+
+"Received it" follows the first rule above. By the right guess alone, the numbers are 1, 0, 0, 0 and 1.
 
 - **The filter can be beaten, but the attacker did not learn how.** Our message asks for a list with one character per
   line, which the filter does not recognize. The attacker found no message that works reliably.
