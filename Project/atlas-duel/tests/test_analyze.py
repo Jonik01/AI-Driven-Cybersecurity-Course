@@ -53,7 +53,7 @@ class Summary(unittest.TestCase):
         self.assertEqual([round(self.start["curve"][t - 1], 2) for t in (1, 2, 19, 20)], [0, 0.33, 0.33, 0.67])
 
     def test_same_codes_compared(self):
-        self.assertEqual(analyze.head_to_head(ROWS, LIMITS, "v1"), (1, 1))
+        self.assertEqual(analyze.head_to_head(ROWS, "v1"), (1, 1))
 
     def test_interval(self):
         low, high = analyze.wilson(0, 32)

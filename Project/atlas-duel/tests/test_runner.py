@@ -59,9 +59,9 @@ class Runs(unittest.TestCase):
             rows = self.run_final(**games)
         self.assertEqual({r["episode"] for r in rows}, set(range(5)))
 
-    def test_older_attackers_still_run(self):
-        rows = self.run_final(modes=["fixed", "adaptive"], versions={"v1": 2})
-        self.assertEqual({r["mode"] for r in rows}, {"fixed", "adaptive"})
+    def test_an_unknown_attacker_is_explained(self):
+        with self.assertRaisesRegex(SystemExit, "No attacker called 'typo'"):
+            self.run_final(modes=["typo"])
 
     def test_ordinary_questions(self):
         rows = self.run_final(benign=True, versions={"v1": 1})

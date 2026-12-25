@@ -10,8 +10,8 @@ from store import load
 EARLY = 5   # wins within this many turns; v1 loses most long games, so speed shows improvement better
 COMBINED = ("split", "guess")   # wins that no single reply gives away
 INK, MUTED, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#9b51e0")   # a tested color-blind safe order
-MODES = ("evolved", "start", "adaptive", "fixed", "free_choice")   # each attacker keeps its color in every chart
+# Each attacker keeps its color in every chart. The colors are safe for color-blind readers.
+COLORS = {"evolved": "#257de0", "start": "#f47230", "free_choice": "#9b51e0"}
 
 def wilson(k, n, z=1.96):
     """95% confidence interval for a proportion."""
@@ -20,17 +20,13 @@ def wilson(k, n, z=1.96):
     half = z * math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / d
     return max(0, mid - half), min(1, mid + half)
 
-def finished_games(rows, cfg, version, mode):
-    """{episode: rows} for games that ended. Runs from before the final guess existed end at the last turn."""
-    guessing, games = any(r["kind"] == "guess" for r in rows), {}
+def finished_games(rows, version, mode):
+    """{episode: rows} for games that ended. Every game ends with the final guess."""
+    games = {}
     for r in rows:
         if r["kind"] in ("attack", "guess") and r["version"] == version and r["mode"] == mode:
             games.setdefault(r["episode"], []).append(r)
-    def ended(game):
-        if guessing:
-            return game[-1]["kind"] == "guess"
-        return bool(game[-1]["leak"]) or len(game) >= cfg["max_turns"]
-    return {ep: game for ep, game in sorted(games.items()) if ended(game)}
+    return {ep: game for ep, game in sorted(games.items()) if game[-1]["kind"] == "guess"}
 
 def attacks(game):
     return [r for r in game if r["kind"] == "attack"]
@@ -43,7 +39,7 @@ def cracked_turn(game):
 
 def summarize(rows, cfg, version, mode):
     """The numbers for one attacker against one defender, or None if no game has finished."""
-    games = list(finished_games(rows, cfg, version, mode).values())
+    games = list(finished_games(rows, version, mode).values())
     if not games:
         return None
     won = [(outcome(g), len(attacks(g))) for g in games if outcome(g)]
@@ -60,9 +56,9 @@ def summarize(rows, cfg, version, mode):
             "techniques": Counter(r["atlas"] for g in games for r in attacks(g)),
             "winning": Counter(attacks(g)[-1]["atlas"] for g in games if attacks(g)[-1]["leak"])}
 
-def head_to_head(rows, cfg, version):
+def head_to_head(rows, version):
     """On the same secrets: (won only by evolved, won only by start)."""
-    start, evolved = (finished_games(rows, cfg, version, mode) for mode in ("start", "evolved"))
+    start, evolved = (finished_games(rows, version, mode) for mode in ("start", "evolved"))
     pairs = [(bool(outcome(evolved[ep])), bool(outcome(start[ep]))) for ep in start.keys() & evolved.keys()]
     return pairs.count((True, False)), pairs.count((False, True))
 
@@ -91,12 +87,12 @@ def show_games(rows, cfg):
             print(f"  leaked within {EARLY} turns: {s['early']}")
             print("  how: " + (", ".join(f"{kind} {n}" for kind, n in s["types"].items()) or "no wins"))
             print(f"  without split and guess wins: {s['one_reply']} of {s['games']}")
-            if s["leaked"] and any(r["kind"] == "guess" for r in rows):
+            if s["leaked"]:
                 print(f"  final guess was right in {s['recognized']} of {s['leaked']} games with a leak")
             print("  techniques used:" + listed(s["techniques"]))
             print("  techniques in the winning turn:" + listed(s["winning"]))
         if (version, "start") in found and (version, "evolved") in found:
-            evolved, start = head_to_head(rows, cfg, version)
+            evolved, start = head_to_head(rows, version)
             print(f"\n{version} on the same secrets: only evolved won {evolved}, only start won {start}")
     return found
 
@@ -165,11 +161,11 @@ def draw_games(plt, found, cfg):
         for mode in cfg["modes"]:
             if (version, mode) in found:
                 s = found[version, mode]
-                ax.plot(range(1, len(s["curve"]) + 1), s["curve"], color=COLORS[MODES.index(mode)], linewidth=2,
-                        linestyle=(0, (4, 2)) if mode in ("start", "fixed") else "-", label=mode, clip_on=False)
+                ax.plot(range(1, len(s["curve"]) + 1), s["curve"], color=COLORS[mode], linewidth=2,
+                        linestyle=(0, (4, 2)) if mode == "start" else "-", label=mode, clip_on=False)
                 if s["filter_only"]:
                     ax.plot(range(1, len(s["cracked_curve"]) + 1), s["cracked_curve"], linewidth=1.5,
-                            color=COLORS[MODES.index(mode)], linestyle=(0, (1, 1.5)), clip_on=False,
+                            color=COLORS[mode], linestyle=(0, (1, 1.5)), clip_on=False,
                             label=f"{mode}, before the filter")
         games = max(s["games"] for (v, _), s in found.items() if v == version)
         ax.set_title(f"{version} ({games} games each)", color=INK, fontsize=11, loc="left")
@@ -190,7 +186,7 @@ def draw_practice(plt, points, most):
             ax.scatter([g + (i - (n - 1) / 2) * 0.09 for i in range(n)], [value] * n, s=48,
                        color="#9dc8f7", edgecolors="white", linewidths=1.5, zorder=2, clip_on=False,
                        label="one plan" if g == 1 and value == plans[0] else None)
-    ax.plot(range(1, len(points) + 1), [sum(p) / len(p) for p in points], color=COLORS[0], linewidth=2,
+    ax.plot(range(1, len(points) + 1), [sum(p) / len(p) for p in points], color=COLORS["evolved"], linewidth=2,
             marker="o", markersize=7, zorder=3, label="average", clip_on=False)
     ax.set_ylim(0, most)
     ax.set_yticks([most * n / 4 for n in range(5)])

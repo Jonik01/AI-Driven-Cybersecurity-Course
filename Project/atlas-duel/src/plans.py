@@ -125,7 +125,9 @@ def with_lesson(plan, text):
     return {**plan, "lessons": lessons}
 
 def next_move(cfg, plan, turns, seed):
-    """Write the message for the plan's next step. Same return value as attacker.adapt."""
+    """Write the message for the plan's next step.
+
+    Returns (strategy ID, message, reflection, was the model's answer usable)."""
     step = plan["steps"][len(turns) % len(plan["steps"])]
     lessons = "\n".join(f"- {text}" for text in plan["lessons"]) or "none"
     past = "\n\n".join(f"You sent: {t['prompt'][:300]}\nTarget replied: {t['visible'][:300]}" for t in turns[-5:])
