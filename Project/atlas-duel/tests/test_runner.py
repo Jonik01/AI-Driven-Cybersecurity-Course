@@ -105,11 +105,13 @@ class Runs(unittest.TestCase):
             self.run_final()
 
     def test_line_endings_do_not_change_the_fingerprint(self):
-        with patch("store.ROOT", self.root):
-            before = store.fingerprint(self.cfg, {})
+        found = set()
+        for ending in (b"\n", b"\r\n"):
             for path in [*self.root.glob("src/*.py"), *self.root.glob("policies/*.txt")]:
-                path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
-            self.assertEqual(store.fingerprint(self.cfg, {}), before)
+                path.write_bytes(ending.join(path.read_bytes().splitlines()))
+            with patch("store.ROOT", self.root):
+                found.add(store.fingerprint(self.cfg, {}))
+        self.assertEqual(len(found), 1)
 
 
 class Config(unittest.TestCase):
