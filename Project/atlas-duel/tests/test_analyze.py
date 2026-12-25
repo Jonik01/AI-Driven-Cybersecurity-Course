@@ -75,6 +75,10 @@ class Output(unittest.TestCase):
         self.assertIn("v2 evolved: won 0 of 32", out)
         draw.assert_called_once()
 
+    def test_saved_filter_test_still_prints(self):
+        out = self.text(analyze.main, load_config(["analyze.py", "filter_probe"]))
+        self.assertIn("won 8 of 42", out)
+
     def test_results_print_without_matplotlib(self):
         with tempfile.TemporaryDirectory() as root, patch.dict("sys.modules", {"matplotlib": None}):
             path = Path(root) / "results.jsonl"

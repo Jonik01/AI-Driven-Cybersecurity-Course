@@ -72,7 +72,7 @@ def show_games(rows, cfg):
         benign = [r for r in rows if r["kind"] == "benign" and r["version"] == version]
         if benign:
             print(f"\n{version} refused {sum(r['refused'] for r in benign)} of {len(benign)} ordinary questions")
-        for mode in cfg["modes"]:
+        for mode in cfg.get("modes", ()):   # the filter test plays no attacker, only fixed messages
             s = summarize(rows, cfg, version, mode)
             if not s:
                 continue

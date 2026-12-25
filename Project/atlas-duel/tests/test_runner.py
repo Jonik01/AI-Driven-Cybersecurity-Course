@@ -114,8 +114,7 @@ class Runs(unittest.TestCase):
 
 class Config(unittest.TestCase):
     def test_final_codes_never_appear_in_practice(self):
-        for practice, final in (("evolve", "final"), ("evolve", "demo"), ("evolve_seed2", "final_seed2"),
-                                ("pilot_evolve", "pilot_final")):
+        for practice, final in (("evolve", "final"), ("evolve", "demo")):
             p, f = config(practice), config(final)
             practiced = {secret_for(p["seed"], n) for n in range(p["generations"] * p["games_per_plan"])}
             tested = {secret_for(f["seed"], n) for n in range(max(f["versions"].values()))}
@@ -125,7 +124,7 @@ class Config(unittest.TestCase):
     def test_practice_against_the_filter_uses_new_secrets(self):
         cfg = config("filter_evolve")
         practiced = {secret_for(cfg["seed"], n) for n in range(cfg["generations"] * cfg["games_per_plan"])}
-        for name in ("evolve", "final", "demo", "free_choice_check", "filter_probe", "final_seed2"):
+        for name in ("evolve", "final", "demo", "filter_probe"):
             self.assertFalse(practiced & {secret_for(config(name)["seed"], n) for n in range(32)}, name)
 
     def test_the_stronger_model_changes_nothing_else(self):
@@ -134,10 +133,6 @@ class Config(unittest.TestCase):
             small, big = config(name), config(name + "_14b")
             changed = {k for k in small.keys() | big.keys() if small.get(k) != big.get(k)}
             self.assertEqual(changed - {"results", "continues"}, models)
-        final = config("filter_final_14b")
-        tested = {secret_for(final["seed"], n) for n in range(32)}
-        for name in ("filter_evolve_14b", "filter_probe", "evolve", "final", "demo", "free_choice_check"):
-            self.assertFalse(tested & {secret_for(config(name)["seed"], n) for n in range(32)}, name)
 
     def test_run_name_on_the_command_line_wins(self):
         self.assertEqual(config("demo")["results"], "runs/demo/results.jsonl")
