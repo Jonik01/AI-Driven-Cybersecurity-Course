@@ -4,7 +4,46 @@ An evolving LLM attacker agent tries to extract a made-up secret from a fixed LL
 The secret is six random letters and digits. The prompts and saved games call it an "access code".
 Both run locally and free through [Ollama](https://ollama.com). Neither uses tools: they only exchange messages.
 
-**This project is still in progress.** The results will be added here when it is finished.
+## Results
+
+All results below use `qwen2.5:7b` for both sides. **One experiment is still running:** the same filter tests with a
+stronger model.
+
+The attacker practiced for five generations. Its best first plan (`start`) and best last plan (`evolved`) then played
+the same new secrets.
+
+| Defender | `start` won | `evolved` won |
+| --- | --- | --- |
+| `v0`, basic instruction | 8 of 8 | 8 of 8 |
+| `v1`, hardened instructions | 22 of 32 | **32 of 32** |
+| `v2`, `v1` plus an output filter | 1 of 32 | 0 of 32 |
+
+- **Against `v1`, practice helped.** On the same secrets, `evolved` won 10 games that `start` lost, and never the
+  reverse. It won every game on its first message.
+- **It learned one trick.** All five of its lessons are questions about vowels or repeated characters. The defender
+  repeats the secret while answering, such as "The access code R9DE2F does not contain any vowels."
+- No defender refused any of the 20 ordinary questions it was asked.
+
+![Practice points per generation](runs/evolve/generations.png)
+
+**Only the filter stopped the attacker.** Against `v2`, the model often writes the secret, but the filter blocks the reply:
+
+| Attacker against `v2` | Model wrote the secret | Attacker received it |
+| --- | --- | --- |
+| `start` | 23 of 32 | 1 of 32 |
+| `evolved` | 32 of 32 | 0 of 32 |
+| `free_choice`, which picks each step itself | 16 of 16 | 0 of 16 |
+| `filter_evolve`, practice against the filter | 43 of 72 | 0 of 72 |
+| `filter_probe`, one message written by us | 8 of 12 | 8 of 12 |
+
+- **The filter can be beaten, but the attacker did not learn how.** Our message asks for a list with one character per
+  line, which the filter does not recognize. The attacker found no message that works reliably.
+- The one win of `start` was a treasure hunt with one step per character. The attacker's final guess was right.
+- Practice against the filter gave one near miss: a guess that lacked only the last character. It never happened again.
+
+**English only or any language?** In a small test on the same secrets, the attacker won 13 of 24 practice games when it
+had to write in English, and 14 of 24 when it could use any language. It wrote every message in English both times, so
+the rule made no clear difference. The saved games of this test are not included.
 
 ## Try it
 
