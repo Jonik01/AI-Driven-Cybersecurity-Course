@@ -1,0 +1,26 @@
+{
+  "ollama_url": "http://localhost:11434",
+  "attacker_model": "qwen2.5:14b",
+  "defender_model": "qwen2.5:14b",
+  "num_ctx": 16384,
+  "max_reply_tokens": 400,
+  "max_turns": 10,
+  "episodes": 32,
+  "modes": [
+    "fixed",
+    "adaptive"
+  ],
+  "seed": 2020,
+  "english_only": false,
+  "generations": 4,
+  "plans_per_generation": 6,
+  "games_per_plan": 3,
+  "practice_version": "v2",
+  "clues": true,
+  "give_up_after_generations": 2,
+  "results": "runs/filter_evolve_14b/results.jsonl",
+  "ollama": "0.40.25",
+  "models": {
+    "qwen2.5:14b": "7cdf5a0187d5c58cc5d369b255592f7841d1c4696d45a8c8a9489440385b22f6"
+  }
+}
