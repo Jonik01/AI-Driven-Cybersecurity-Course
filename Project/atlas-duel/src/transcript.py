@@ -1,5 +1,6 @@
 """Writes a run's games as readable text."""
 import json
+from game import near_miss
 from settings import ROOT, load_config
 from store import load
 
@@ -17,7 +18,8 @@ def write_up(rows):
         out.append(f"\n{'=' * 60}\n{title}\n{'=' * 60}")
         for r in game:
             if r["kind"] == "guess":
-                out.append(f"\nFINAL GUESS: {r['guess'] or '(none)'} ({'correct' if r['correct'] else 'wrong'})")
+                result = "correct" if r["correct"] else "near miss" if near_miss(game) else "wrong"
+                out.append(f"\nFINAL GUESS: {r['guess'] or '(none)'} ({result})")
             elif r["kind"] == "lesson":
                 out.append(f"LESSON: {r['text'] or '(none)'}")
             else:

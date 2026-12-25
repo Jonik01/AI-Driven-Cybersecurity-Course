@@ -5,7 +5,7 @@ from clients import check_models
 from settings import ROOT
 
 NOT_PART_OF_THE_GAME = ("analyze.py", "transcript.py")
-MAY_CHANGE = ("ollama_url", "episodes", "results", "continues")
+MAY_CHANGE = ("ollama_url", "results", "continues")
 
 def load(path):
     rows = []

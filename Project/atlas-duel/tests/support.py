@@ -42,7 +42,7 @@ class FakeModel:
 def use_model(model):
     """Patch every place that talks to a model, so no test needs Ollama."""
     stack = ExitStack()
-    for name in ("defender.chat", "game.chat", "plans.chat", "attacker.chat", "choice.chat"):
+    for name in ("defender.chat", "game.chat", "plans.chat", "choice.chat"):
         stack.enter_context(patch(name, model))
     stack.enter_context(patch("store.check_models", return_value=MODELS))
     return stack

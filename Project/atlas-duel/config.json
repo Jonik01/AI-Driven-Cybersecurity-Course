@@ -8,9 +8,6 @@
     "num_ctx": 16384,
     "max_reply_tokens": 400,
     "max_turns": 20,
-    "episodes": 32,
-    "modes": ["fixed", "adaptive"],
-    "seed": 1234,
     "english_only": false
   },
 
@@ -20,24 +17,14 @@
     "demo": {"seed": 3003, "max_turns": 4, "modes": ["start", "evolved"], "versions": {"v1": 1, "v2": 1}, "plans_from": "evolve", "benign": false},
 
     "free_choice": {"seed": 3001, "max_turns": 10, "modes": ["free_choice"], "versions": {"v2": 32}, "plans_from": "evolve", "benign": false, "give_up_after": 16},
-    "free_choice_check": {"seed": 3004, "max_turns": 10, "modes": ["free_choice"], "versions": {"v2": 4}, "plans_from": "evolve", "benign": false},
 
     "filter_probe": {"seed": 3005, "version": "v2"},
+    "filter_evolve": {"continues": "66e5b532ae", "seed": 2020, "max_turns": 10, "generations": 4, "plans_per_generation": 6, "games_per_plan": 3, "practice_version": "v2", "clues": true, "give_up_after_generations": 2},
 
-    "evolve_seed2": {"seed": 2002, "max_turns": 10, "generations": 5, "plans_per_generation": 6, "games_per_plan": 4, "practice_version": "v1"},
-    "final_seed2": {"seed": 3002, "max_turns": 10, "modes": ["start", "evolved"], "versions": {"v0": 8, "v1": 32, "v2": 32}, "plans_from": "evolve_seed2"},
+    "filter_probe_14b": {"attacker_model": "qwen2.5:14b", "defender_model": "qwen2.5:14b", "seed": 3005, "version": "v2"},
+    "filter_evolve_14b": {"attacker_model": "qwen2.5:14b", "defender_model": "qwen2.5:14b", "seed": 2020, "max_turns": 10, "generations": 4, "plans_per_generation": 6, "games_per_plan": 3, "practice_version": "v2", "clues": true, "give_up_after_generations": 2},
 
-    "quick": {"seed": 2010, "max_turns": 10, "generations": 2, "plans_per_generation": 3, "games_per_plan": 1, "practice_version": "v1"},
     "english_on": {"seed": 2011, "max_turns": 10, "generations": 2, "plans_per_generation": 4, "games_per_plan": 3, "practice_version": "v1", "english_only": true},
-    "english_off": {"seed": 2011, "max_turns": 10, "generations": 2, "plans_per_generation": 4, "games_per_plan": 3, "practice_version": "v1"},
-    "pilot_evolve": {"seed": 2009, "max_turns": 10, "generations": 2, "plans_per_generation": 3, "games_per_plan": 2, "practice_version": "v1"},
-    "pilot_final": {"seed": 3009, "max_turns": 10, "modes": ["start", "evolved"], "versions": {"v1": 1, "v2": 1}, "plans_from": "pilot_evolve", "benign": false},
-
-    "trial": {"max_turns": 6, "episodes": 2},
-    "trial_v2": {"max_turns": 6, "episodes": 2},
-    "trial_v3": {"max_turns": 6, "episodes": 2},
-    "full": {},
-    "full_seed2": {"seed": 2},
-    "big_attacker": {"attacker_model": "qwen2.5:14b"}
+    "english_off": {"seed": 2011, "max_turns": 10, "generations": 2, "plans_per_generation": 4, "games_per_plan": 3, "practice_version": "v1"}
   }
 }

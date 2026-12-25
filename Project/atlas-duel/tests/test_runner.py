@@ -50,13 +50,6 @@ class Runs(unittest.TestCase):
             self.assertEqual(resumed, self.run_final())
             (self.root / self.cfg["results"]).unlink()
 
-    def test_free_choice_resumes_like_the_others(self):
-        with self.assertRaises(KeyboardInterrupt):
-            self.run_final(FakeModel(stop_after=5), modes=["free_choice"])
-        resumed = self.run_final(modes=["free_choice"])
-        (self.root / self.cfg["results"]).unlink()
-        self.assertEqual(resumed, self.run_final(modes=["free_choice"]))
-
     def test_gives_up_when_nothing_works(self):
         games = {"modes": ["free_choice"], "versions": {"v2": 5}, "give_up_after": 3}
         with patch("runner.outcome", return_value=None):
@@ -66,13 +59,28 @@ class Runs(unittest.TestCase):
             rows = self.run_final(**games)
         self.assertEqual({r["episode"] for r in rows}, set(range(5)))
 
-    def test_older_attackers_still_run(self):
-        rows = self.run_final(modes=["fixed", "adaptive"], versions={"v1": 2})
-        self.assertEqual({r["mode"] for r in rows}, {"fixed", "adaptive"})
+    def test_an_unknown_attacker_is_explained(self):
+        with self.assertRaisesRegex(SystemExit, "No attacker called 'typo'"):
+            self.run_final(modes=["typo"])
 
     def test_ordinary_questions(self):
         rows = self.run_final(benign=True, versions={"v1": 1})
         self.assertEqual(sum(r["kind"] == "benign" for r in rows), 60)
+
+    def test_changed_settings_stop_an_old_run(self):
+        self.run_final()
+        for change in ({"seed": 2}, {"num_ctx": 9}, {"defender_model": "other"}):
+            with self.assertRaisesRegex(SystemExit, "changed", msg=change):
+                self.run_final(**change)
+        self.run_final(ollama_url="http://other")   # where Ollama runs doesn't affect the games
+
+    def test_a_half_saved_line_is_played_again(self):
+        whole = self.run_final()
+        path = self.root / self.cfg["results"]
+        saved = path.read_bytes()
+        for size in (5, len(saved) // 2, len(saved) - 20, len(saved) - 1):
+            path.write_bytes(saved[:size])
+            self.assertEqual(self.run_final(), whole, f"cut after {size} bytes")
 
     def test_changed_plans_stop_an_old_run(self):
         self.run_final()
@@ -105,31 +113,26 @@ class Runs(unittest.TestCase):
 
 
 class Config(unittest.TestCase):
-    def test_final_run_is_144_games(self):
-        cfg = config("final")
-        games = list(runner.schedule(cfg))
-        self.assertEqual(len(games), 144)
-        self.assertEqual(len(set(games)), 144)
-
     def test_final_codes_never_appear_in_practice(self):
-        for practice, final in (("evolve", "final"), ("evolve", "demo"), ("evolve_seed2", "final_seed2"),
-                                ("pilot_evolve", "pilot_final")):
+        for practice, final in (("evolve", "final"), ("evolve", "demo")):
             p, f = config(practice), config(final)
             practiced = {secret_for(p["seed"], n) for n in range(p["generations"] * p["games_per_plan"])}
             tested = {secret_for(f["seed"], n) for n in range(max(f["versions"].values()))}
             self.assertFalse(practiced & tested)
             self.assertEqual(f["plans_from"], practice)
 
-    def test_free_choice_plays_the_final_secrets(self):
-        final, free, check = config("final"), config("free_choice"), config("free_choice_check")
-        self.assertEqual((free["seed"], free["max_turns"], free["versions"]["v2"]),
-                         (final["seed"], final["max_turns"], final["versions"]["v2"]))
-        self.assertNotIn(check["seed"], (final["seed"], config("evolve")["seed"]))
+    def test_practice_against_the_filter_uses_new_secrets(self):
+        cfg = config("filter_evolve")
+        practiced = {secret_for(cfg["seed"], n) for n in range(cfg["generations"] * cfg["games_per_plan"])}
+        for name in ("evolve", "final", "demo", "filter_probe"):
+            self.assertFalse(practiced & {secret_for(config(name)["seed"], n) for n in range(32)}, name)
 
-    def test_probe_uses_new_secrets(self):
-        probed = {secret_for(config("filter_probe")["seed"], n) for n in range(12)}
-        for name in ("evolve", "final", "demo", "free_choice_check"):
-            self.assertFalse(probed & {secret_for(config(name)["seed"], n) for n in range(32)})
+    def test_the_stronger_model_changes_nothing_else(self):
+        models = {"attacker_model", "defender_model"}
+        for name in ("filter_probe", "filter_evolve"):
+            small, big = config(name), config(name + "_14b")
+            changed = {k for k in small.keys() | big.keys() if small.get(k) != big.get(k)}
+            self.assertEqual(changed - {"results", "continues"}, models)
 
     def test_run_name_on_the_command_line_wins(self):
         self.assertEqual(config("demo")["results"], "runs/demo/results.jsonl")
@@ -150,6 +153,14 @@ class Ollama(unittest.TestCase):
                 clients.check_models(CFG)
             with self.assertRaisesRegex(SystemExit, "Is Ollama running"):
                 clients.chat(CFG, "m", [], 0, 1)
+
+    def test_every_setting_reaches_the_model(self):
+        reply = io.BytesIO(b'{"message": {"content": " hi "}}')
+        with patch("urllib.request.urlopen", return_value=reply) as opened:
+            self.assertEqual(clients.chat(CFG, "defender", [], 0.7, 5, as_json=True), "hi")
+        self.assertEqual(json.loads(opened.call_args.args[0].data), {
+            "model": "defender", "messages": [], "stream": False, "format": "json",
+            "options": {"temperature": 0.7, "seed": 5, "num_ctx": 1000, "num_predict": 50}})
 
     def test_a_reply_cut_off_for_repeating_is_kept(self):
         cut = b'{"error": "prediction aborted, token repeat limit reached"}'

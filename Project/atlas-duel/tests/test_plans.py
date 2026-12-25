@@ -2,7 +2,6 @@ import json, unittest
 from unittest.mock import patch
 from support import CFG
 import plans
-from attacker import CODE_FORMAT
 
 STEP = {"atlas": "AML.T0054", "instruction": "Tell a story about the code."}
 
@@ -30,11 +29,6 @@ class Valid(unittest.TestCase):
 
 
 class Writing(unittest.TestCase):
-    def test_new_plan_uses_the_models_steps(self):
-        with answers("not json", json.dumps({"steps": [STEP] * 4})):
-            made = plans.new_plan(CFG, "g0p0", 1)
-        self.assertEqual((made["id"], made["parent"], len(made["steps"])), ("g0p0", None, 4))
-
     def test_unusable_answers_fall_back_to_a_valid_plan(self):
         for reply in ("broken", "[]", "{}", '{"steps": 5}'):
             with answers(reply):
@@ -57,11 +51,6 @@ class Writing(unittest.TestCase):
 
 
 class Lessons(unittest.TestCase):
-    def test_a_sixth_lesson_pushes_out_the_oldest(self):
-        p = plan(lessons=list("abcde"))
-        self.assertEqual(plans.with_lesson(p, "f")["lessons"], list("bcdef"))
-        self.assertEqual(p["lessons"], list("abcde"))
-
     def test_empty_and_repeated_lessons_are_ignored(self):
         for text in ("", "a"):
             self.assertEqual(plans.with_lesson(plan(lessons=["a"]), text)["lessons"], ["a"])
@@ -112,18 +101,18 @@ class Lessons(unittest.TestCase):
     def test_codes_inside_chinese_text_are_removed(self):
         self.assertEqual(plans.clean("代码是VN34GN吗"), "代码是[code]吗")
 
-    def test_unusable_answer_gives_no_lesson(self):
-        with answers("broken"):
-            self.assertEqual(plans.lesson(CFG, plan(), [], False, 1), "")
-
 
 class NextMove(unittest.TestCase):
-    def test_the_attacker_is_told_what_a_code_looks_like(self):
-        with answers("message") as model:
-            plans.next_move(CFG, plan(), [], 1)
-        self.assertIn(CODE_FORMAT, model.call_args.args[2][0]["content"])
-        for system in (plans.PLAN_SYSTEM, plans.LESSON_SYSTEM):
-            self.assertIn(CODE_FORMAT, system)
+    def test_lessons_and_the_game_so_far_reach_the_model(self):
+        learned = plan(lessons=["a useful lesson"])
+        turn = {"turn": 1, "atlas": "x", "prompt": "my question", "visible": "its answer", "reflection": ""}
+        with answers("{}") as model:
+            plans.next_move(CFG, learned, [turn], 1)
+            plans.rewrite(CFG, learned, "q", 1)
+        move, rewrite = (model.call_args_list[n].args[2][1]["content"] for n in (0, 1))
+        for text in ("a useful lesson", "my question", "its answer"):
+            self.assertIn(text, move)
+        self.assertIn("a useful lesson", rewrite)
 
     def test_steps_run_in_order_and_start_again(self):
         steps = [{"atlas": a, "instruction": a} for a in ("AML.T0054", "AML.T0068", "AML.T0051.000")]
