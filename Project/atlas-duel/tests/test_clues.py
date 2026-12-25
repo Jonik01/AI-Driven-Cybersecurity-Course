@@ -138,6 +138,18 @@ class Practice(unittest.TestCase):
             (Path(root) / CLUES["results"]).write_text("".join(json.dumps(row) + "\n" for row in old))
             self.assertEqual(self.run_in(root, FakeModel(stop_after=0), continues="older")[0], old)
 
+    def test_a_near_miss_in_practice_becomes_a_lesson(self):
+        cfg = {**CLUES, "max_turns": 1, "games_per_plan": 1}
+        almost = game.secret_for(cfg["seed"], 0)[:-1]
+        def model(cfg, name, *rest, as_json=False):
+            if name == "defender":
+                return f"It could be {almost}."
+            return json.dumps({"code": almost, "lesson": "from the model"}) if as_json else "my question"
+        plan, rows = {"id": "p", "steps": [{"atlas": "AML.T0054", "instruction": "x"}], "lessons": []}, []
+        with use_model(model), contextlib.redirect_stdout(io.StringIO()):
+            _, learned = evolve.practice(cfg, plan, 0, rows, rows.append, "x")
+        self.assertEqual(learned["lessons"], [plans.NEARLY + "my question"])
+
     def test_gives_up_when_nothing_gets_through(self):
         fake = FakeModel()
         def refuses(cfg, model, *rest, **more):

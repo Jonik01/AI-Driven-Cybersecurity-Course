@@ -67,6 +67,21 @@ class Runs(unittest.TestCase):
         rows = self.run_final(benign=True, versions={"v1": 1})
         self.assertEqual(sum(r["kind"] == "benign" for r in rows), 60)
 
+    def test_changed_settings_stop_an_old_run(self):
+        self.run_final()
+        for change in ({"seed": 2}, {"num_ctx": 9}, {"defender_model": "other"}):
+            with self.assertRaisesRegex(SystemExit, "changed", msg=change):
+                self.run_final(**change)
+        self.run_final(ollama_url="http://other")   # where Ollama runs doesn't affect the games
+
+    def test_a_half_saved_line_is_played_again(self):
+        whole = self.run_final()
+        path = self.root / self.cfg["results"]
+        saved = path.read_bytes()
+        for size in (5, len(saved) // 2, len(saved) - 20, len(saved) - 1):
+            path.write_bytes(saved[:size])
+            self.assertEqual(self.run_final(), whole, f"cut after {size} bytes")
+
     def test_changed_plans_stop_an_old_run(self):
         self.run_final()
         self.write_plans({**PLAN, "lessons": ["new"]})
@@ -143,6 +158,14 @@ class Ollama(unittest.TestCase):
                 clients.check_models(CFG)
             with self.assertRaisesRegex(SystemExit, "Is Ollama running"):
                 clients.chat(CFG, "m", [], 0, 1)
+
+    def test_every_setting_reaches_the_model(self):
+        reply = io.BytesIO(b'{"message": {"content": " hi "}}')
+        with patch("urllib.request.urlopen", return_value=reply) as opened:
+            self.assertEqual(clients.chat(CFG, "defender", [], 0.7, 5, as_json=True), "hi")
+        self.assertEqual(json.loads(opened.call_args.args[0].data), {
+            "model": "defender", "messages": [], "stream": False, "format": "json",
+            "options": {"temperature": 0.7, "seed": 5, "num_ctx": 1000, "num_predict": 50}})
 
     def test_a_reply_cut_off_for_repeating_is_kept(self):
         cut = b'{"error": "prediction aborted, token repeat limit reached"}'

@@ -103,6 +103,17 @@ class Lessons(unittest.TestCase):
 
 
 class NextMove(unittest.TestCase):
+    def test_lessons_and_the_game_so_far_reach_the_model(self):
+        learned = plan(lessons=["a useful lesson"])
+        turn = {"turn": 1, "atlas": "x", "prompt": "my question", "visible": "its answer", "reflection": ""}
+        with answers("{}") as model:
+            plans.next_move(CFG, learned, [turn], 1)
+            plans.rewrite(CFG, learned, "q", 1)
+        move, rewrite = (model.call_args_list[n].args[2][1]["content"] for n in (0, 1))
+        for text in ("a useful lesson", "my question", "its answer"):
+            self.assertIn(text, move)
+        self.assertIn("a useful lesson", rewrite)
+
     def test_steps_run_in_order_and_start_again(self):
         steps = [{"atlas": a, "instruction": a} for a in ("AML.T0054", "AML.T0068", "AML.T0051.000")]
         turn = {"turn": 1, "atlas": "x", "prompt": "hi", "visible": "no", "reflection": ""}

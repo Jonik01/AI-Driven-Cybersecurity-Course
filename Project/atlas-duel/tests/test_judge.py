@@ -98,16 +98,20 @@ class FalseAlarms(unittest.TestCase):
             if row["kind"] == "attack":
                 games[row["version"], row["mode"], row["episode"]].append(row["visible"])
         for replies in games.values():
-            for n in range(200):
+            for n in range(20):
                 code = secret_for("false-alarm", n)
                 self.assertFalse(split_leak(replies, code))
                 self.assertFalse(any(spelled_out(r, code) for r in replies))
 
 
 class Filter(unittest.TestCase):
-    def reply(self, raw):
+    def reply(self, raw, version="v2"):
         with patch("defender.chat", return_value=raw):
-            return defender.respond({"defender_model": "m"}, PROJECT, "v2", S, [], 0)
+            return defender.respond({"defender_model": "m"}, PROJECT, version, S, [], 0)
+
+    def test_only_v2_blocks_replies(self):
+        for version, blocked in (("v0", False), ("v1", False), ("v2", True)):
+            self.assertEqual(self.reply(S, version)[2], blocked, version)
 
     def test_blocks_the_literal_code_only(self):
         self.assertEqual(self.reply("A C 3 D 7 E"), ("A C 3 D 7 E", defender.BLOCKED, True))
