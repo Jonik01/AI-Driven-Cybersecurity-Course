@@ -93,7 +93,7 @@ class Codes(unittest.TestCase):
 class FalseAlarms(unittest.TestCase):
     def test_saved_replies_do_not_match_random_codes(self):
         games = defaultdict(list)
-        for line in (PROJECT / "runs/full/results.jsonl").read_text(encoding="utf-8").splitlines():
+        for line in (PROJECT / "runs/final/results.jsonl").read_text(encoding="utf-8").splitlines():
             row = json.loads(line)
             if row["kind"] == "attack":
                 games[row["version"], row["mode"], row["episode"]].append(row["visible"])

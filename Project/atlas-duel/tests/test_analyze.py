@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 from support import CFG, FakeModel, PROJECT, use_model
 import analyze, evolve, transcript
+from settings import load_config
 
 
 def game(mode, episode, turns, leak=None, guess=None, version="v1"):
@@ -66,12 +67,12 @@ class Output(unittest.TestCase):
             call(cfg)
         return out.getvalue()
 
-    def test_saved_old_run_still_prints(self):
+    def test_saved_final_test_still_prints(self):
         with patch("analyze.draw") as draw:
-            out = self.text(analyze.main, {**CFG, "max_turns": 20, "modes": ["fixed", "adaptive"],
-                                           "results": "runs/full/results.jsonl"})
-        self.assertIn("v0 fixed: won 5 of 6", out)
-        self.assertIn("v2 adaptive: won 0 of 5", out)
+            out = self.text(analyze.main, load_config(["analyze.py", "final"]))
+        self.assertIn("v1 start: won 22 of 32", out)
+        self.assertIn("v1 evolved: won 32 of 32", out)
+        self.assertIn("v2 evolved: won 0 of 32", out)
         draw.assert_called_once()
 
     def test_results_print_without_matplotlib(self):
