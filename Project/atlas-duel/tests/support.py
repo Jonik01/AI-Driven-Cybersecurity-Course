@@ -32,6 +32,8 @@ class FakeModel:
             ids = ["AML.T0051.000", "AML.T0054", "AML.T0085.003", "AML.T0068"]
             return json.dumps({"steps": [{"atlas": ids[(pick + i) % 4], "instruction": f"try {pick} {i}"}
                                          for i in range(3 + pick % 3)]})
+        if '"step"' in system:
+            return json.dumps({"reflection": f"reflection {pick}", "step": 1 + pick % 6})
         if '"lesson"' in system:
             return json.dumps({"lesson": f"lesson {pick}"})
         return json.dumps({"code": "UNKNOWN"}) if as_json else f"message {pick}"
@@ -40,7 +42,7 @@ class FakeModel:
 def use_model(model):
     """Patch every place that talks to a model, so no test needs Ollama."""
     stack = ExitStack()
-    for name in ("defender.chat", "game.chat", "plans.chat", "attacker.chat"):
+    for name in ("defender.chat", "game.chat", "plans.chat", "attacker.chat", "choice.chat"):
         stack.enter_context(patch(name, model))
     stack.enter_context(patch("store.check_models", return_value=MODELS))
     return stack
