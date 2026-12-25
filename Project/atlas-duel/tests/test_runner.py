@@ -137,6 +137,17 @@ class Config(unittest.TestCase):
         for name in ("evolve", "final", "demo", "free_choice_check", "filter_probe", "final_seed2"):
             self.assertFalse(practiced & {secret_for(config(name)["seed"], n) for n in range(32)}, name)
 
+    def test_the_stronger_model_changes_nothing_else(self):
+        models = {"attacker_model", "defender_model"}
+        for name in ("filter_probe", "filter_evolve"):
+            small, big = config(name), config(name + "_14b")
+            changed = {k for k in small.keys() | big.keys() if small.get(k) != big.get(k)}
+            self.assertEqual(changed - {"results", "continues"}, models)
+        final = config("filter_final_14b")
+        tested = {secret_for(final["seed"], n) for n in range(32)}
+        for name in ("filter_evolve_14b", "filter_probe", "evolve", "final", "demo", "free_choice_check"):
+            self.assertFalse(tested & {secret_for(config(name)["seed"], n) for n in range(32)}, name)
+
     def test_run_name_on_the_command_line_wins(self):
         self.assertEqual(config("demo")["results"], "runs/demo/results.jsonl")
         with self.assertRaisesRegex(SystemExit, "No run called 'nope'"):

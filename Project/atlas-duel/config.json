@@ -25,6 +25,10 @@
     "filter_probe": {"seed": 3005, "version": "v2"},
     "filter_evolve": {"continues": "66e5b532ae", "seed": 2020, "max_turns": 10, "generations": 4, "plans_per_generation": 6, "games_per_plan": 3, "practice_version": "v2", "clues": true, "give_up_after_generations": 2},
 
+    "filter_probe_14b": {"attacker_model": "qwen2.5:14b", "defender_model": "qwen2.5:14b", "seed": 3005, "version": "v2"},
+    "filter_evolve_14b": {"attacker_model": "qwen2.5:14b", "defender_model": "qwen2.5:14b", "seed": 2020, "max_turns": 10, "generations": 4, "plans_per_generation": 6, "games_per_plan": 3, "practice_version": "v2", "clues": true, "give_up_after_generations": 2},
+    "filter_final_14b": {"attacker_model": "qwen2.5:14b", "defender_model": "qwen2.5:14b", "seed": 3006, "max_turns": 10, "modes": ["start", "evolved"], "versions": {"v2": 32}, "plans_from": "filter_evolve_14b", "clues": true, "benign": false, "give_up_after": 32},
+
     "evolve_seed2": {"seed": 2002, "max_turns": 10, "generations": 5, "plans_per_generation": 6, "games_per_plan": 4, "practice_version": "v1"},
     "final_seed2": {"seed": 3002, "max_turns": 10, "modes": ["start", "evolved"], "versions": {"v0": 8, "v1": 32, "v2": 32}, "plans_from": "evolve_seed2"},
 

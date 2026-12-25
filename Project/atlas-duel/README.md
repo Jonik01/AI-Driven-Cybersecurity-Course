@@ -47,6 +47,17 @@ It sends the fixed messages in `data/filter_probe.json`. The file says which one
 To let the attacker practice against `v2` itself, run `python src/evolve.py filter_evolve`, then
 `python src/analyze.py filter_evolve`. It plays up to 72 games, and stops after 36 if no reply gave even half of a secret.
 
+To repeat this with a stronger model on both sides, run `ollama pull qwen2.5:14b` (about 9 GB), then:
+
+```
+python src/probe.py filter_probe_14b
+python src/evolve.py filter_evolve_14b
+python src/runner.py filter_final_14b
+```
+
+The first two use the same secrets as the runs with `qwen2.5:7b`. The last one compares the first and the best plan on
+32 new secrets, and stops after 16 of them if neither plan has won.
+
 - Practice is 120 games and the final test is 144, so expect long runs. You can stop with Ctrl+C at any time.
   Run the same command again to continue.
 - If a results folder already exists and anything has changed, the program stops instead of mixing results.
