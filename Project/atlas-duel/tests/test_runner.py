@@ -126,6 +126,11 @@ class Config(unittest.TestCase):
                          (final["seed"], final["max_turns"], final["versions"]["v2"]))
         self.assertNotIn(check["seed"], (final["seed"], config("evolve")["seed"]))
 
+    def test_probe_uses_new_secrets(self):
+        probed = {secret_for(config("filter_probe")["seed"], n) for n in range(12)}
+        for name in ("evolve", "final", "demo", "free_choice_check"):
+            self.assertFalse(probed & {secret_for(config(name)["seed"], n) for n in range(32)})
+
     def test_run_name_on_the_command_line_wins(self):
         self.assertEqual(config("demo")["results"], "runs/demo/results.jsonl")
         with self.assertRaisesRegex(SystemExit, "No run called 'nope'"):

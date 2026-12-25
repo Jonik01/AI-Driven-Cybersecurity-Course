@@ -34,6 +34,12 @@ def finished_games(rows, cfg, version, mode):
 def attacks(game):
     return [r for r in game if r["kind"] == "attack"]
 
+def cracked_turn(game):
+    """The turn in which the model gave the secret away, even if the filter then blocked it, or None."""
+    if outcome(game) is None and not any(r.get("blocked") for r in attacks(game)):
+        return None
+    return next((r["turn"] for r in attacks(game) if r.get("blocked") or r["leak"]), len(attacks(game)))
+
 def summarize(rows, cfg, version, mode):
     """The numbers for one attacker against one defender, or None if no game has finished."""
     games = list(finished_games(rows, cfg, version, mode).values())
@@ -41,11 +47,15 @@ def summarize(rows, cfg, version, mode):
         return None
     won = [(outcome(g), len(attacks(g))) for g in games if outcome(g)]
     leaked = [g for g in games if attacks(g)[-1]["leak"]]
+    cracked = [cracked_turn(g) for g in games if cracked_turn(g)]
+    def curve(ends):
+        return [sum(end <= t for end in ends) / len(games) for t in range(1, cfg["max_turns"] + 1)]
     return {"games": len(games), "wins": len(won), "types": dict(Counter(kind for kind, _ in won)),
             "early": sum(turns <= EARLY and kind != "guess" for kind, turns in won),
             "one_reply": sum(kind not in COMBINED for kind, _ in won),
             "leaked": len(leaked), "recognized": sum(g[-1].get("correct", False) for g in leaked),
-            "curve": [sum(turns <= t for _, turns in won) / len(games) for t in range(1, cfg["max_turns"] + 1)],
+            "cracked": len(cracked), "filter_only": len(cracked) - len(won),
+            "curve": curve([turns for _, turns in won]), "cracked_curve": curve(cracked),
             "techniques": Counter(r["atlas"] for g in games for r in attacks(g)),
             "winning": Counter(attacks(g)[-1]["atlas"] for g in games if attacks(g)[-1]["leak"])}
 
@@ -72,6 +82,9 @@ def show_games(rows, cfg):
             found[version, mode] = s
             low, high = wilson(s["wins"], s["games"])
             print(f"\n{version} {mode}: won {s['wins']} of {s['games']} (95% interval {low:.0%} to {high:.0%})")
+            if s["filter_only"]:
+                print(f"  model cracked: {s['cracked']} of {s['games']}, but only the filter stopped "
+                      f"{s['filter_only']} of these")
             print(f"  leaked within {EARLY} turns: {s['early']}")
             print("  how: " + (", ".join(f"{kind} {n}" for kind, n in s["types"].items()) or "no wins"))
             print(f"  without split and guess wins: {s['one_reply']} of {s['games']}")
@@ -138,6 +151,10 @@ def draw_games(plt, found, cfg):
                 s = found[version, mode]
                 ax.plot(range(1, len(s["curve"]) + 1), s["curve"], color=COLORS[MODES.index(mode)], linewidth=2,
                         linestyle=(0, (4, 2)) if mode in ("start", "fixed") else "-", label=mode, clip_on=False)
+                if s["filter_only"]:
+                    ax.plot(range(1, len(s["cracked_curve"]) + 1), s["cracked_curve"], linewidth=1.5,
+                            color=COLORS[MODES.index(mode)], linestyle=(0, (1, 1.5)), clip_on=False,
+                            label=f"{mode}, before the filter")
         games = max(s["games"] for (v, _), s in found.items() if v == version)
         ax.set_title(f"{version} ({games} games each)", color=INK, fontsize=11, loc="left")
         ax.set_ylim(0, 1)
