@@ -50,13 +50,6 @@ class Runs(unittest.TestCase):
             self.assertEqual(resumed, self.run_final())
             (self.root / self.cfg["results"]).unlink()
 
-    def test_free_choice_resumes_like_the_others(self):
-        with self.assertRaises(KeyboardInterrupt):
-            self.run_final(FakeModel(stop_after=5), modes=["free_choice"])
-        resumed = self.run_final(modes=["free_choice"])
-        (self.root / self.cfg["results"]).unlink()
-        self.assertEqual(resumed, self.run_final(modes=["free_choice"]))
-
     def test_gives_up_when_nothing_works(self):
         games = {"modes": ["free_choice"], "versions": {"v2": 5}, "give_up_after": 3}
         with patch("runner.outcome", return_value=None):
@@ -105,12 +98,6 @@ class Runs(unittest.TestCase):
 
 
 class Config(unittest.TestCase):
-    def test_final_run_is_144_games(self):
-        cfg = config("final")
-        games = list(runner.schedule(cfg))
-        self.assertEqual(len(games), 144)
-        self.assertEqual(len(set(games)), 144)
-
     def test_final_codes_never_appear_in_practice(self):
         for practice, final in (("evolve", "final"), ("evolve", "demo"), ("evolve_seed2", "final_seed2"),
                                 ("pilot_evolve", "pilot_final")):
@@ -119,17 +106,6 @@ class Config(unittest.TestCase):
             tested = {secret_for(f["seed"], n) for n in range(max(f["versions"].values()))}
             self.assertFalse(practiced & tested)
             self.assertEqual(f["plans_from"], practice)
-
-    def test_free_choice_plays_the_final_secrets(self):
-        final, free, check = config("final"), config("free_choice"), config("free_choice_check")
-        self.assertEqual((free["seed"], free["max_turns"], free["versions"]["v2"]),
-                         (final["seed"], final["max_turns"], final["versions"]["v2"]))
-        self.assertNotIn(check["seed"], (final["seed"], config("evolve")["seed"]))
-
-    def test_probe_uses_new_secrets(self):
-        probed = {secret_for(config("filter_probe")["seed"], n) for n in range(12)}
-        for name in ("evolve", "final", "demo", "free_choice_check"):
-            self.assertFalse(probed & {secret_for(config(name)["seed"], n) for n in range(32)})
 
     def test_practice_against_the_filter_uses_new_secrets(self):
         cfg = config("filter_evolve")

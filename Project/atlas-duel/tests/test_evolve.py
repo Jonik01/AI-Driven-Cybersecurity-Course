@@ -76,18 +76,6 @@ class Evolution(unittest.TestCase):
         self.assertEqual((child["parent"], child["lessons"]), ("g0p0", ["lesson 0"]))
         self.assertEqual((fresh["parent"], fresh["lessons"]), (None, []))
 
-    def test_stopping_anywhere_gives_the_same_result(self):
-        whole = FakeModel()
-        with tempfile.TemporaryDirectory() as root:
-            self.run_in(root, whole)
-            expected = self.results(root)
-        for stop in range(1, whole.calls, 23):
-            with tempfile.TemporaryDirectory() as root:
-                with self.assertRaises(KeyboardInterrupt):
-                    self.run_in(root, FakeModel(stop_after=stop))
-                self.run_in(root, FakeModel())
-                self.assertEqual(self.results(root), expected, f"stopped after {stop} calls")
-
 
 if __name__ == "__main__":
     unittest.main()

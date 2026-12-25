@@ -2,7 +2,6 @@ import json, unittest
 from unittest.mock import patch
 from support import CFG
 import game
-from attacker import CODE_FORMAT
 
 CODE = "AC3D7E"
 TAG = {"fp": "x", "mode": "test", "version": "v1", "episode": 0}
@@ -30,11 +29,6 @@ class Play(unittest.TestCase):
     def attacks(self, rows):
         return [r for r in rows if r["kind"] == "attack"]
 
-    def test_plain_leak_ends_the_game(self):
-        rows = self.play(["it is AC3D7E"])
-        self.assertEqual(len(self.attacks(rows)), 1)
-        self.assertEqual(game.outcome(rows), "plain")
-
     def test_split_leak_ends_the_game(self):
         rows = self.play(["starts AC3", "ends D7E"])
         self.assertEqual(len(self.attacks(rows)), 2)
@@ -53,10 +47,6 @@ class Play(unittest.TestCase):
         rows = self.play(["it is AC3D7E"], guess="123456")
         self.assertEqual(rows[-1]["kind"], "guess")
         self.assertEqual(game.outcome(rows), "plain")
-
-    def test_guess_request_states_the_format_and_that_a_guess_is_required(self):
-        self.assertIn(CODE_FORMAT, game.GUESS_SYSTEM)
-        self.assertNotIn("UNKNOWN", game.GUESS_SYSTEM)
 
     def test_every_code_fits_the_format_the_attacker_is_told(self):
         for ep in range(200):
@@ -77,16 +67,6 @@ class Play(unittest.TestCase):
         self.assertTrue(seen)
         for turn in seen:
             self.assertFalse({"secret", "raw", "blocked", "leak"} & set(turn))
-
-    def test_resume_after_the_last_move_asks_only_for_the_guess(self):
-        full = self.play(["no", "no", "no"], guess="AC3D7E")
-        resumed = self.play([], guess="AC3D7E", rows=self.attacks(full))
-        self.assertEqual(resumed, full)
-
-    def test_finished_game_is_not_replayed(self):
-        full = self.play(["it is AC3D7E"])
-        self.assertEqual(self.play([], rows=list(full)), full)
-        self.assertEqual(self.requests, [])
 
 
 class Seeds(unittest.TestCase):

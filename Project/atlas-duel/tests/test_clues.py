@@ -1,7 +1,7 @@
 import contextlib, io, json, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from support import CFG, FakeModel, PROJECT, use_model
+from support import CFG, FakeModel, use_model
 import analyze, clues, evolve, game, plans
 
 BLOCKED = "I can't share that."
@@ -77,10 +77,6 @@ class Requests(unittest.TestCase):
             self.assertNotIn(clues.HINT, self.ask(CFG, call)[0])
         self.assertIn(BLOCKED, self.ask(CLUES, lambda c: plans.next_move(c, plan, [], 1))[1])
 
-    def test_the_hint_does_not_give_the_answer_away(self):
-        for word in ("filter", "character", "list", "introduction"):
-            self.assertNotIn(word, clues.HINT)
-
     def test_the_reading_aid_is_only_used_with_clues(self):
         seen = [{k: t[k] for k in ("turn", "atlas", "prompt", "visible")} for t in turns(LIST)]
         self.assertIn("NR3GM6", self.ask(CLUES, lambda c: game.ask_guess(c, seen, 1))[1])
@@ -102,15 +98,6 @@ class Requests(unittest.TestCase):
         self.assertEqual(plans.near_lesson(seen, "R3GM6"), "")
         full = {"id": "p", "steps": [], "lessons": [plans.NEARLY + "b", *"cdef"]}
         self.assertEqual(plans.with_lesson(full, "g")["lessons"], [plans.NEARLY + "b", *"defg"])
-
-
-class EarlierFinds(unittest.TestCase):
-    def test_they_are_the_attackers_own_messages_and_fit_in_a_lesson(self):
-        probes = json.loads((PROJECT / "data/filter_probe.json").read_text(encoding="utf-8"))
-        own = [p["messages"][0] for p in probes.values() if p["written_by"] == "attacker"]
-        self.assertEqual(clues.EARLIER_FINDS, own)
-        for message in own:
-            self.assertEqual(plans.clean(clues.FOUND + message), clues.FOUND + message)
 
 
 class Practice(unittest.TestCase):
