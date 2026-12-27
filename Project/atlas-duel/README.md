@@ -106,39 +106,27 @@ The demo plays four games of at most four turns with the saved attack plans.
 
 ### 3. Repeat the whole experiment
 
-```
-python src/evolve.py evolve
-python src/analyze.py evolve
-python src/runner.py final
-python src/analyze.py final
-```
-
-To try the `free_choice` attacker, run `python src/runner.py free_choice`, then `python src/analyze.py free_choice`.
-It plays up to 32 games and stops after 16 if it has not won any.
-
-To test whether the `v2` filter can be beaten at all, run `python src/probe.py filter_probe`.
-It sends the fixed messages in `data/filter_probe.json`. The file says which ones the attacker wrote and which ones we did.
-
-To let the attacker practice against `v2` itself, run `python src/evolve.py filter_evolve`, then
-`python src/analyze.py filter_evolve`. It plays up to 72 games, and stops after 36 if no reply gave even half of a secret.
-
-To repeat this with a stronger model on both sides, run `ollama pull qwen2.5:14b` (about 9 GB), then:
+Do the setup in step 2 first. Then run:
 
 ```
-python src/probe.py filter_probe_14b
-python src/evolve.py filter_evolve_14b
+python src/evolve.py my_evolve
+python src/analyze.py my_evolve
+python src/runner.py my_final
+python src/analyze.py my_final
 ```
 
-These use the same secrets as the runs with `qwen2.5:7b`.
+These runs use the same settings and secrets as the saved runs `evolve` and `final`, so you can compare the results.
+They are saved in `runs/my_evolve/` and `runs/my_final/`, and the original results stay untouched.
 
 - Practice is 120 games and the final test is 144, so expect long runs. You can stop with Ctrl+C at any time.
   Run the same command again to continue.
-- If a results folder already exists and anything has changed, the program stops instead of mixing results.
-  Delete that folder, or add a new run name to `config.json`.
-- To repeat a saved run, delete its folder first. Repeating `evolve` changes the plans that `final`, `demo` and
-  `free_choice` use.
+- If you change the settings or code after a run has started, the program stops instead of mixing results.
+  Delete your own run's folder to start over, or add a new run name to `config.json`.
 - `config_used.json` in each run folder records the settings, the Ollama version and the exact model digest.
   The seeds are fixed, but a different computer or model version may still give slightly different text.
+
+The saved runs themselves cannot be continued, because the code was tidied after they were played. The side experiments
+(`free_choice` and the runs that start with `filter_`) are included to view as in step 1, not to repeat.
 
 Run the tests with `python -m unittest discover tests`. They need no model.
 

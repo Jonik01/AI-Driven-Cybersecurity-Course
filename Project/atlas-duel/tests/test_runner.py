@@ -116,7 +116,7 @@ class Runs(unittest.TestCase):
 
 class Config(unittest.TestCase):
     def test_final_codes_never_appear_in_practice(self):
-        for practice, final in (("evolve", "final"), ("evolve", "demo")):
+        for practice, final in (("evolve", "final"), ("evolve", "demo"), ("my_evolve", "my_final")):
             p, f = config(practice), config(final)
             practiced = {secret_for(p["seed"], n) for n in range(p["generations"] * p["games_per_plan"])}
             tested = {secret_for(f["seed"], n) for n in range(max(f["versions"].values()))}
