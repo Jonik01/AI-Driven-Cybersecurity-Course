@@ -80,6 +80,12 @@ In a small test on the same secrets, the attacker won 13 of 24 practice games wh
 had to write in English, and 14 of 24 when it could use any language. It wrote every message in English both times, so
 the rule made no clear difference. The saved games of this test are not included.
 
+## What defenders should learn
+
+- **Instructions alone are not enough.** After practice, the attacker made the hardened defender leak the secret in all 32 games.
+- **A filter helps, but it must also catch disguised forms.** Ours blocks the plain secret, but a list with one character per line got through.
+- **Keep secrets out of the prompt.** A model cannot leak what it never sees. [OWASP](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/) gives the same advice.
+
 ## Try it
 
 All commands run from this folder and need Python 3.9 or newer.
