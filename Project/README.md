@@ -10,6 +10,16 @@ This project puts an evolving LLM attacker against a fixed LLM defender. The def
 
 Both agents run locally and free, using Ollama.
 
-**Result.** Practice made the hardened defender leak the secret more often: in 22 of 32 games before and 32 of 32 after. The attacker's own final guess was right in 17 and then 20 of those 32 games, which is no clear improvement. The output filter still stopped it (1 of 32 before, 0 of 32 after), although the model wrote the secret in all 32 of the later games. With a stronger model on both sides, the attacker did get past the filter during practice, in 14 of 72 games. That does not show that evolving helped, because every one of those wins built on a message it was given from an earlier run.
+**Results.** We tested the attacker before and after practice, on the same new secrets. The table shows how many games ended with the secret leaked.
+
+| Defender | Before practice | After practice |
+| --- | --- | --- |
+| Basic instruction | 8 of 8 | 8 of 8 |
+| Hardened instructions | 22 of 32 | **32 of 32** |
+| Hardened instructions + output filter | 1 of 32 | 0 of 32 |
+
+- **Practice made the attacker better at causing leaks**, but not clearly better at reading them. Against the hardened instructions, its own final guess was right in 17 games before practice and 20 after.
+- **The output filter was the strongest defense.** After practice, the model wrote the secret in all 32 games, but the filter blocked every one.
+- **The filter is not perfect.** With a stronger model on both sides, the attacker got past it in 14 of 72 practice games. All 14 wins built on a message from an earlier run, so they do not show that practice helped.
 
 **To view the results or run it yourself, see [atlas-duel/README.md](atlas-duel/README.md).**
