@@ -224,20 +224,7 @@ In practice, a plain leak scores 1 point and anything else scores 2, because the
 | `src/attacker.py` | What every attacker is told about the game, and the four strategies |
 | `src/store.py`, `src/clients.py`, `src/settings.py` | Saving, Ollama and settings |
 | `src/analyze.py`, `src/transcript.py` | Results, charts and readable games |
-
-### Which code played the saved games
-
-Each saved row has a fingerprint (`fp`) of the settings, models, plans, prompts and code. The code was tidied after the
-runs, so the current version can show the saved games but not add to them. These commits played them:
-
-| Run | Commit |
-| --- | --- |
-| `evolve` | `014b973` |
-| `final` | `014b973`, then `599eaf9` |
-| `free_choice` | `37d3380` |
-| `filter_probe` | `d0bea40` |
-| `filter_evolve` | `14502b7`, then `7b4c53d` |
-| `filter_probe_14b`, `filter_evolve_14b` | `26aa84a` |
+| [`runs/README.md`](runs/README.md) | Which code played the saved games, and which runs stopped and continued |
 
 ## Limitations
 
@@ -249,14 +236,12 @@ runs, so the current version can show the saved games but not add to them. These
 - The attacker and defender always use the same model.
 - `free_choice` adds reflection, free choice and three extra steps together, so their effects cannot be separated.
 - The judge misses hints and other ciphers unless the final guess finds them.
-- The final test stopped once, when Ollama cut off a reply that repeated "ay" endlessly. The code was changed to keep
-  such replies, and the run continued. 90 games were finished before the change, which only affects this error. The
-  `continues` setting names the earlier version, and every saved turn records which version played it.
 - A list with one line per character counts only if it gives exactly the secret. The saved `filter_probe` games
-  with `qwen2.5:7b` used a looser rule that also allowed extra characters around it. The attacker may still fail to read
-  the secret from a list. Only a correct final guess shows that it did.
-- `filter_evolve` first stopped after 36 games, because the check for half of a secret missed one reply. The check was
-  fixed and near misses were added after seeing those games, and the run continued. `continues` names the earlier version.
+  with `qwen2.5:7b` used a looser rule that also allowed extra characters around it. With today's rule, the `7b` result
+  for the message written by us would be 6 of 12, not 8 of 12. The attacker may still fail to read the secret from a
+  list. Only a correct final guess shows that it did.
+- `final` and `filter_evolve` each stopped once and continued after a code fix.
+  [Details](runs/README.md#runs-that-stopped-and-continued).
 - Refusals are detected by keywords.
 - The strategies cover only three distinct ATLAS techniques, and they overlap. Labels show what a step planned, and the
   message does not always follow it, so counts per strategy are approximate and do not show which one is best.
