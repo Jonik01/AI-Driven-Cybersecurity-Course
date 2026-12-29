@@ -33,10 +33,7 @@ class Models:
 
 
 def settings():
-    return {
-        **dotenv_values(LAB_DIR / ".env"),
-        **dotenv_values(LAB_DIR / ".env.local"),
-    }
+    return dotenv_values(LAB_DIR / ".env.local")
 
 
 def groq_model(config, role):
@@ -45,9 +42,9 @@ def groq_model(config, role):
     key = config.get(key_name)
     model_name = config.get(model_var)
     if not key or key == "xxx-xxx":
-        raise ValueError(f"Set {key_name} in .env.local or .env.")
+        raise ValueError(f"Set {key_name} in .env.local.")
     if not model_name:
-        raise ValueError(f"Set {model_var} in .env.local or .env.")
+        raise ValueError(f"Set {model_var} in .env.local.")
     # Groq's GPT-OSS models use include_reasoning instead of reasoning_format.
     extra = {}
     if model_name.startswith("openai/gpt-oss-"):
