@@ -18,9 +18,10 @@ but recipe searches call TheMealDB, so recipe lookup needs an internet
 connection. Use the example picker to show recipe-tool use, an
 internal-knowledge answer, and blocked requests.
 
-For live Groq models, copy `.env.example` to `.env.local`, set
+For live Groq models, copy `.env` to `.env.local`, set
 `GROQ_DEFENDER_API_KEY` and `GROQ_COOKING_API_KEY`, then select Groq in the UI.
-Do not put real keys in the tracked `.env.example` template.
+Do not put real keys in `.env`: it is already committed, so Git keeps tracking it
+even though `.gitignore` lists it.
 
 The recipe tool uses TheMealDB's educational development key. Search text is
 sent to TheMealDB; returned recipes are linked to their meal pages and

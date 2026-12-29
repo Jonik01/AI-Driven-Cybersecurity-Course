@@ -75,8 +75,8 @@ def main():
             horizontal=True,
         )
         if mode == "groq":
-            st.caption(f"Defender · {config.get('GROQ_DEFENDER_MODEL', 'not set')}")
-            st.caption(f"Cooking assistant · {config.get('GROQ_COOKING_MODEL', 'not set')}")
+            st.caption(f"Defender · {config.get('GROQ_DEFENDER_MODEL')}")
+            st.caption(f"Cooking assistant · {config.get('GROQ_COOKING_MODEL')}")
         example = st.selectbox("Example prompt", EXAMPLES)
         use_example = st.button("Run example")
         clear = st.button("Clear chat")
